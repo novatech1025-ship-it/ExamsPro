@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Notifications — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin</div>
+      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">👥</span> Users</a>
+      <a href="AdminCodes.html" class="nav-item"><span class="nav-icon">🔑</span> Access Codes</a>
+      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">📝</span> Exams</a>
+      <a href="AdminNotifications.html" class="nav-item active"><span class="nav-icon">📢</span> Notifications</a>
+      <a href="AdminSettings.html" class="nav-item"><span class="nav-icon">⚙️</span> Site Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.setAdminAuth(false);window.location.href='../../index.html'">
+        <div class="sidebar-avatar">⚙️</div>
+        <div class="sidebar-user-info"><div class="user-name">Administrator</div><div class="user-role">Full Access</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">Broadcast Notifications</span>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="grid grid-2 gap-4">
+        <!-- COMPOSE PANEL -->
+        <div class="card">
+          <div class="card-title mb-4">📢 Send Notification</div>
+          <div class="form-group">
+            <label class="form-label">Recipient Group</label>
+            <select class="form-select" id="recipient-group" onchange="toggleSpecific(this.value)">
+              <option value="all">Everyone (All Users)</option>
+              <option value="teachers">All Teachers</option>
+              <option value="students">All Students</option>
+              <option value="specific">Specific User</option>
+            </select>
+          </div>
+          <div class="form-group" id="specific-wrap" style="display:none;">
+            <label class="form-label">Select User</label>
+            <select class="form-select" id="specific-user">
+              <option value="">Loading users…</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notification Type</label>
+            <select class="form-select" id="notif-type">
+              <option value="system">📢 System Announcement</option>
+              <option value="alert">🚨 Alert</option>
+              <option value="info">ℹ️ Information</option>
+              <option value="exam">📝 Exam Update</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message</label>
+            <textarea class="form-textarea" id="notif-message" placeholder="Type your notification message here…" rows="5"></textarea>
+            <div class="form-hint"><span id="char-count">0</span>/500 characters</div>
+          </div>
+          <button class="btn btn-primary w-full" onclick="sendNotification()" style="justify-content:center;">
+            📤 Send Notification
+          </button>
+        </div>
+
+        <!-- HISTORY PANEL -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Sent History</div>
+            <span class="badge badge-gray" id="history-count">0 sent</span>
+          </div>
+          <div id="history-list">
+            <div class="page-loader"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK TEMPLATES -->
+      <div class="card mt-4">
+        <div class="card-title mb-4">⚡ Quick Templates</div>
+        <div class="grid grid-3 gap-3">
+          <div class="card" style="cursor:pointer;border:2px solid var(--gray-200);" onclick="useTemplate('Platform will undergo maintenance on Sunday 10pm–2am. Plan accordingly.')">
+            <div style="font-size:1.5rem;margin-bottom:8px;">🔧</div>
+            <div style="font-weight:600;font-size:0.88rem;">Maintenance Notice</div>
+            <div style="font-size:0.78rem;color:var(--gray-500);margin-top:4px;">System downtime alert</div>
+          </div>
+          <div class="card" style="cursor:pointer;border:2px solid var(--gray-200);" onclick="useTemplate('Reminder: All pending exams must be completed by end of term. Contact your teacher for queries.')">
+            <div style="font-size:1.5rem;margin-bottom:8px;">⏰</div>
+            <div style="font-weight:600;font-size:0.88rem;">Exam Reminder</div>
+            <div style="font-size:0.78rem;color:var(--gray-500);margin-top:4px;">Deadline reminder</div>
+          </div>
+          <div class="card" style="cursor:pointer;border:2px solid var(--gray-200);" onclick="useTemplate('Welcome to ExamsPro! Your account is now active. Please log in and complete your profile.')">
+            <div style="font-size:1.5rem;margin-bottom:8px;">👋</div>
+            <div style="font-weight:600;font-size:0.88rem;">Welcome Message</div>
+            <div style="font-size:0.78rem;color:var(--gray-500);margin-top:4px;">New user onboarding</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  requireAdmin(); initSupabase();
+  let allUsers = [];
+
+  async function loadPage() {
+    const { data } = await supabase.from('users').select('id, name, role').order('name');
+    allUsers = data || [];
+    const sel = document.getElementById('specific-user');
+    sel.innerHTML = allUsers.map(u => `<option value="${u.id}">${u.name} (${u.role})</option>`).join('');
+    loadHistory();
+  }
+
+  async function loadHistory() {
+    const { data } = await supabase.from('notifications').select('*').order('created_at',{ascending:false}).limit(30);
+    const list = data || [];
+    document.getElementById('history-count').textContent = list.length + ' sent';
+    const el = document.getElementById('history-list');
+    if (!list.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No notifications sent yet</p></div>'; return; }
+    el.innerHTML = list.map(n => `
+      <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--gray-100);">
+        <div style="font-size:1.2rem;">${n.type==='system'?'📢':n.type==='alert'?'🚨':n.type==='exam'?'📝':'ℹ️'}</div>
+        <div style="flex:1;">
+          <div style="font-size:0.85rem;color:var(--gray-700);">${n.message}</div>
+          <div style="font-size:0.72rem;color:var(--gray-400);margin-top:3px;">${Utils.timeAgo(n.created_at)}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function toggleSpecific(val) {
+    document.getElementById('specific-wrap').style.display = val === 'specific' ? 'block' : 'none';
+  }
+
+  document.getElementById('notif-message').addEventListener('input', function() {
+    document.getElementById('char-count').textContent = this.value.length;
+  });
+
+  async function sendNotification() {
+    const group = document.getElementById('recipient-group').value;
+    const type = document.getElementById('notif-type').value;
+    const message = document.getElementById('notif-message').value.trim();
+    if (!message) { Toast.error('Please enter a message.'); return; }
+
+    let recipients = [];
+    if (group === 'all') recipients = allUsers.map(u => u.id);
+    else if (group === 'teachers') recipients = allUsers.filter(u => u.role === 'teacher').map(u => u.id);
+    else if (group === 'students') recipients = allUsers.filter(u => u.role === 'student').map(u => u.id);
+    else if (group === 'specific') recipients = [document.getElementById('specific-user').value];
+
+    if (!recipients.length) { Toast.error('No recipients found.'); return; }
+
+    const notifications = recipients.map(uid => ({ user_id: uid, type, message, read: false, created_at: new Date().toISOString() }));
+    const { error } = await supabase.from('notifications').insert(notifications);
+    if (error) { Toast.error('Failed to send.'); return; }
+    Toast.success(`Notification sent to ${recipients.length} user(s)!`);
+    document.getElementById('notif-message').value = '';
+    document.getElementById('char-count').textContent = '0';
+    loadHistory();
+  }
+
+  function useTemplate(msg) {
+    document.getElementById('notif-message').value = msg;
+    document.getElementById('char-count').textContent = msg.length;
+    document.getElementById('notif-message').focus();
+  }
+
+  loadPage();
+</script>
+</body>
+</html>

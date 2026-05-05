@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Analytics — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Student</div>
+      <a href="StudentDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="StudentExams.html" class="nav-item"><span class="nav-icon">📝</span> Available Exams</a>
+      <a href="StudentResults.html" class="nav-item"><span class="nav-icon">📊</span> My Results</a>
+      <a href="StudentAnalytics.html" class="nav-item active"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">S</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Student</div><div class="user-role" id="user-class">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">My Analytics</span>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">📈</div><div><div class="stat-value" id="a-trend">—</div><div class="stat-label">Score Trend</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">📚</div><div><div class="stat-value" id="a-subjects">—</div><div class="stat-label">Subjects Taken</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">🏆</div><div><div class="stat-value" id="a-streak">—</div><div class="stat-label">Best Streak</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">🎯</div><div><div class="stat-value" id="a-improvement">—</div><div class="stat-label">Improvement</div></div></div>
+      </div>
+      <div class="grid grid-2 gap-4">
+        <div class="card">
+          <div class="card-title mb-4">📈 Score Trend Over Time</div>
+          <canvas id="chart-trend" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title mb-4">📚 Performance by Subject</div>
+          <canvas id="chart-subject" height="200"></canvas>
+        </div>
+        <div class="card" style="grid-column:1/-1;">
+          <div class="card-title mb-4">🏆 Exam History</div>
+          <canvas id="chart-history" height="120"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('student')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-class').textContent = user.class || 'Student';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  async function loadAnalytics() {
+    const { data: subs } = await supabase.from('submissions').select('*, exams(title,subject,pass_score)').eq('student_id', user.id).order('submitted_at',{ascending:true});
+    const data = (subs||[]).filter(s => s.score_percentage != null);
+    if (!data.length) { document.getElementById('a-trend').textContent='—'; document.getElementById('a-subjects').textContent='0'; document.getElementById('a-streak').textContent='0'; document.getElementById('a-improvement').textContent='—'; return; }
+
+    const scores = data.map(s => s.score_percentage);
+    const subjects = [...new Set(data.map(s => s.exams?.subject).filter(Boolean))];
+    const trend = scores.length >= 2 ? (scores[scores.length-1] > scores[0] ? '↑ Up' : scores[scores.length-1] < scores[0] ? '↓ Down' : '→ Stable') : '—';
+    const improvement = scores.length >= 2 ? (scores[scores.length-1] - scores[0]) : 0;
+    let streak = 0, maxStreak = 0, cur = 0;
+    scores.forEach(s => { if (s>=50) { cur++; maxStreak=Math.max(maxStreak,cur); } else cur=0; });
+
+    document.getElementById('a-trend').textContent = trend;
+    document.getElementById('a-subjects').textContent = subjects.length;
+    document.getElementById('a-streak').textContent = maxStreak;
+    document.getElementById('a-improvement').textContent = (improvement>=0?'+':'') + improvement + '%';
+
+    const GREEN='#10b981', BLUE='#3b82f6', RED='#ef4444';
+
+    // Trend line
+    new Chart(document.getElementById('chart-trend'), { type:'line', data:{ labels:data.map(s=>s.exams?.title?.slice(0,12)||Utils.formatDate(s.submitted_at)), datasets:[{ data:scores, borderColor:BLUE, backgroundColor:'rgba(59,130,246,0.1)', fill:true, tension:0.4, pointRadius:5, pointBackgroundColor:scores.map(s=>s>=50?GREEN:RED) }] }, options:{ plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}, x:{ticks:{maxTicksLimit:6}} } }});
+
+    // Subject breakdown
+    const subjectMap = {};
+    data.forEach(s => { const sub = s.exams?.subject||'Other'; if(!subjectMap[sub]) subjectMap[sub]=[]; subjectMap[sub].push(s.score_percentage); });
+    const subLabels = Object.keys(subjectMap);
+    const subAvgs = subLabels.map(k => Math.round(subjectMap[k].reduce((a,v)=>a+v,0)/subjectMap[k].length));
+    const colors = [GREEN,'#3b82f6','#f59e0b','#8b5cf6','#ec4899','#14b8a6'];
+    new Chart(document.getElementById('chart-subject'), { type:'bar', data:{ labels:subLabels, datasets:[{ data:subAvgs, backgroundColor:colors.slice(0,subLabels.length), borderRadius:6 }] }, options:{ plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}} } }});
+
+    // History bars
+    new Chart(document.getElementById('chart-history'), { type:'bar', data:{ labels:data.map(s=>s.exams?.title?.slice(0,15)||'Exam'), datasets:[{ data:scores, backgroundColor:scores.map(s=>s>=50?'rgba(16,185,129,0.7)':'rgba(239,68,68,0.7)'), borderRadius:4 }] }, options:{ plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>`${ctx.raw}%`}} }, scales:{ y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}, x:{grid:{display:false},ticks:{maxRotation:45}} } }});
+  }
+  loadAnalytics();
+</script>
+</body>
+</html>

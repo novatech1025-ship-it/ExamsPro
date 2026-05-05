@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Access Codes — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin</div>
+      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">👥</span> Users</a>
+      <a href="AdminCodes.html" class="nav-item active"><span class="nav-icon">🔑</span> Access Codes</a>
+      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">📝</span> Exams</a>
+      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">📢</span> Notifications</a>
+      <a href="AdminSettings.html" class="nav-item"><span class="nav-icon">⚙️</span> Site Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.setAdminAuth(false);window.location.href='../../index.html'">
+        <div class="sidebar-avatar">⚙️</div>
+        <div class="sidebar-user-info"><div class="user-name">Administrator</div><div class="user-role">Full Access</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">Access Codes</span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-primary" onclick="openModal('gen-modal')">+ Generate Codes</button>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">🔑</div><div><div class="stat-value" id="s-total">—</div><div class="stat-label">Total Codes</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">✅</div><div><div class="stat-value" id="s-used">—</div><div class="stat-label">Used Codes</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">⏳</div><div><div class="stat-value" id="s-unused">—</div><div class="stat-label">Unused Codes</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">👨‍🏫</div><div><div class="stat-value" id="s-teacher-codes">—</div><div class="stat-label">Teacher Codes</div></div></div>
+      </div>
+
+      <!-- Generated codes display -->
+      <div id="new-codes-wrap" style="display:none;" class="card mb-6">
+        <div class="card-header">
+          <div class="card-title">🎉 Newly Generated Codes</div>
+          <button class="btn btn-sm btn-outline" onclick="copyAllCodes()">📋 Copy All</button>
+        </div>
+        <div id="new-codes-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar" style="margin-bottom:16px;">
+          <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search codes…" oninput="filterCodes(this.value)"/></div>
+          <select class="form-select" style="width:auto;" onchange="filterType(this.value)">
+            <option value="">All Types</option>
+            <option value="teacher">Teacher</option>
+            <option value="student">Student</option>
+          </select>
+          <select class="form-select" style="width:auto;" onchange="filterStatus(this.value)">
+            <option value="">All Status</option>
+            <option value="unused">Unused</option>
+            <option value="used">Used</option>
+          </select>
+          <button class="btn btn-sm btn-danger" id="bulk-delete-btn" style="display:none;" onclick="bulkDelete()">🗑 Delete Selected</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th><input type="checkbox" onchange="toggleAll(this)"/></th>
+              <th>Code</th><th>Type</th><th>Status</th><th>Used By</th><th>Used At</th><th>Created</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="codes-tbody"><tr><td colspan="8"><div class="page-loader"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- GENERATE MODAL -->
+<div class="modal-overlay" id="gen-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">🔑 Generate Access Codes</div><button class="modal-close" onclick="closeModal('gen-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Code Type</label>
+        <div style="display:flex;gap:10px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;padding:12px;border:2px solid var(--gray-200);border-radius:var(--radius);" id="type-student-lbl">
+            <input type="radio" name="code-type" value="student" checked onchange="setCodeType('student')"/> 🎓 Student
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;padding:12px;border:2px solid var(--gray-200);border-radius:var(--radius);" id="type-teacher-lbl">
+            <input type="radio" name="code-type" value="teacher" onchange="setCodeType('teacher')"/> 👨‍🏫 Teacher
+          </label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Number of Codes</label>
+        <input type="number" class="form-input" id="code-count" value="1" min="1" max="100"/>
+        <div class="form-hint">Generate up to 100 codes at once.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('gen-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="generateCodes()">Generate →</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  requireAdmin(); initSupabase();
+  let allCodes = [], selectedIds = new Set(), currentType = 'student';
+  let newlyGenerated = [];
+
+  function setCodeType(t) {
+    currentType = t;
+    document.getElementById('type-student-lbl').style.borderColor = t==='student'?'var(--green-500)':'var(--gray-200)';
+    document.getElementById('type-teacher-lbl').style.borderColor = t==='teacher'?'var(--green-500)':'var(--gray-200)';
+  }
+
+  async function loadCodes() {
+    const { data } = await DB.getAccessCodes();
+    allCodes = data || [];
+    const used = allCodes.filter(c => c.used).length;
+    const unused = allCodes.filter(c => !c.used).length;
+    const teacherCodes = allCodes.filter(c => c.type === 'teacher').length;
+    document.getElementById('s-total').textContent = allCodes.length;
+    document.getElementById('s-used').textContent = used;
+    document.getElementById('s-unused').textContent = unused;
+    document.getElementById('s-teacher-codes').textContent = teacherCodes;
+    renderCodes(allCodes);
+  }
+
+  function renderCodes(data) {
+    const tbody = document.getElementById('codes-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🔑</div><p>No codes found</p></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(c => `
+      <tr>
+        <td><input type="checkbox" value="${c.id}" onchange="toggleSelect(this,'${c.id}')"/></td>
+        <td><code style="font-family:var(--font-display);font-size:0.88rem;font-weight:700;letter-spacing:0.05em;">${c.code}</code>
+          <button onclick="copyCode('${c.code}')" style="background:none;border:none;cursor:pointer;font-size:0.9rem;margin-left:4px;">📋</button>
+        </td>
+        <td><span class="badge ${c.type==='teacher'?'badge-gold':'badge-blue'}">${c.type==='teacher'?'👨‍🏫 Teacher':'🎓 Student'}</span></td>
+        <td>${c.used?'<span class="badge badge-gray">Used</span>':'<span class="badge badge-green">Unused</span>'}</td>
+        <td>${c.users?.name||'—'}</td>
+        <td>${c.used_at?Utils.formatDate(c.used_at):'—'}</td>
+        <td>${Utils.formatDate(c.created_at)}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteCode('${c.id}')">🗑</button></td>
+      </tr>`).join('');
+  }
+
+  function filterCodes(q) { renderCodes(allCodes.filter(c => c.code.includes(q.toUpperCase()))); }
+  function filterType(t) { renderCodes(t ? allCodes.filter(c => c.type===t) : allCodes); }
+  function filterStatus(s) {
+    if (!s) { renderCodes(allCodes); return; }
+    renderCodes(allCodes.filter(c => s==='used'?c.used:!c.used));
+  }
+
+  function toggleSelect(checkbox, id) {
+    checkbox.checked ? selectedIds.add(id) : selectedIds.delete(id);
+    document.getElementById('bulk-delete-btn').style.display = selectedIds.size > 0 ? 'inline-flex' : 'none';
+  }
+  function toggleAll(master) {
+    document.querySelectorAll('#codes-tbody input[type=checkbox]').forEach(cb => { cb.checked = master.checked; toggleSelect(cb, cb.value); });
+  }
+
+  async function generateCodes() {
+    const count = parseInt(document.getElementById('code-count').value) || 1;
+    const codes = Array.from({length:count}, () => ({ code: Utils.generateCode(currentType==='teacher'?'TCH':'STU'), type: currentType, used: false, created_at: new Date().toISOString() }));
+    const { error } = await supabase.from('access_codes').insert(codes);
+    if (error) { Toast.error('Failed to generate codes.'); return; }
+    newlyGenerated = codes.map(c => c.code);
+    showNewCodes(newlyGenerated);
+    closeModal('gen-modal');
+    Toast.success(`${count} code(s) generated!`);
+    loadCodes();
+  }
+
+  function showNewCodes(codes) {
+    document.getElementById('new-codes-wrap').style.display = 'block';
+    document.getElementById('new-codes-grid').innerHTML = codes.map(c => `
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);padding:10px 14px;border-radius:var(--radius);border:1px solid var(--gray-200);">
+        <code style="font-family:var(--font-display);font-weight:700;">${c}</code>
+        <button onclick="copyCode('${c}')" style="background:none;border:none;cursor:pointer;">📋</button>
+      </div>`).join('');
+  }
+
+  function copyCode(code) {
+    navigator.clipboard.writeText(code);
+    Toast.success('Copied: ' + code);
+  }
+
+  function copyAllCodes() {
+    navigator.clipboard.writeText(newlyGenerated.join('\n'));
+    Toast.success('All codes copied!');
+  }
+
+  async function deleteCode(id) {
+    if (!Utils.confirm('Delete this code?')) return;
+    await DB.deleteAccessCode(id);
+    Toast.success('Code deleted.'); loadCodes();
+  }
+
+  async function bulkDelete() {
+    if (!Utils.confirm(`Delete ${selectedIds.size} code(s)?`)) return;
+    await Promise.all([...selectedIds].map(id => DB.deleteAccessCode(id)));
+    selectedIds.clear();
+    document.getElementById('bulk-delete-btn').style.display = 'none';
+    Toast.success('Codes deleted.'); loadCodes();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // Init type label
+  setCodeType('student');
+  loadCodes();
+</script>
+</body>
+</html>

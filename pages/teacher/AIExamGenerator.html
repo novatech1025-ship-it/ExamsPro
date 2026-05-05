@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Exam Generator — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <style>
+    .gen-step { display:none; }
+    .gen-step.active { display:block; }
+    .step-indicator { display:flex; gap:0; margin-bottom:32px; }
+    .step-dot { flex:1; text-align:center; position:relative; }
+    .step-dot::before { content:''; position:absolute; top:16px; left:50%; width:100%; height:2px; background:var(--gray-200); z-index:0; }
+    .step-dot:last-child::before { display:none; }
+    .step-num { width:34px; height:34px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem; position:relative; z-index:1; background:var(--gray-200); color:var(--gray-500); }
+    .step-dot.done .step-num { background:var(--green-500); color:white; }
+    .step-dot.active .step-num { background:var(--blue-500); color:white; }
+    .step-label { font-size:0.72rem; color:var(--gray-500); margin-top:6px; display:block; }
+    .preview-q { background:var(--gray-50); border-radius:var(--radius); padding:16px; margin-bottom:12px; border-left:4px solid var(--green-400); }
+    .preview-option { padding:8px 12px; border-radius:6px; font-size:0.85rem; margin-bottom:4px; }
+    .preview-option.correct { background:var(--green-50); color:var(--green-700); font-weight:600; }
+    .preview-option.wrong { background:var(--gray-100); color:var(--gray-600); }
+  </style>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item active"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">🤖 AI Exam Generator</span>
+      </div>
+    </header>
+    <main class="page-content">
+      <!-- STEP INDICATOR -->
+      <div class="step-indicator">
+        <div class="step-dot active" id="sd-0"><div class="step-num">1</div><span class="step-label">Configure</span></div>
+        <div class="step-dot" id="sd-1"><div class="step-num">2</div><span class="step-label">Generate</span></div>
+        <div class="step-dot" id="sd-2"><div class="step-num">3</div><span class="step-label">Review</span></div>
+        <div class="step-dot" id="sd-3"><div class="step-num">4</div><span class="step-label">Save</span></div>
+      </div>
+
+      <!-- STEP 1: CONFIGURE -->
+      <div class="gen-step active" id="step-0">
+        <div class="card">
+          <div class="card-title mb-4">📋 Exam Configuration</div>
+          <div class="grid grid-2 gap-4">
+            <div class="form-group">
+              <label class="form-label">Subject *</label>
+              <input type="text" class="form-input" id="g-subject" placeholder="e.g. Human Biology"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Grade / Level</label>
+              <input type="text" class="form-input" id="g-level" placeholder="e.g. Form 3, Year 10"/>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label class="form-label">Learning Objectives *</label>
+              <textarea class="form-textarea" id="g-objectives" rows="4" placeholder="Describe what students should know. e.g. Cell division, mitosis vs meiosis, chromosomes…"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">MCQ Questions</label>
+              <input type="number" class="form-input" id="g-mcq" value="10" min="0" max="40"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Short Answer Questions</label>
+              <input type="number" class="form-input" id="g-short" value="5" min="0" max="20"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Essay Questions</label>
+              <input type="number" class="form-input" id="g-essay" value="2" min="0" max="10"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Difficulty Level</label>
+              <select class="form-select" id="g-difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+                <option value="mixed">Mixed</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reference Document (Optional)</label>
+              <input type="file" class="form-input" id="g-doc" accept=".pdf,image/*" style="padding:8px;"/>
+              <div class="form-hint">Upload a textbook page or notes for AI to use as reference.</div>
+            </div>
+          </div>
+          <div style="margin-top:20px;">
+            <button class="btn btn-primary btn-lg" onclick="startGeneration()">🤖 Generate Exam →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: GENERATING -->
+      <div class="gen-step" id="step-1">
+        <div class="card" style="text-align:center;padding:60px;">
+          <div style="font-size:4rem;margin-bottom:20px;animation:spin 2s linear infinite;">🤖</div>
+          <h2 style="font-family:var(--font-display);margin-bottom:12px;">AI is crafting your exam…</h2>
+          <p style="color:var(--gray-500);margin-bottom:24px;" id="gen-status">Analyzing learning objectives…</p>
+          <div style="max-width:300px;margin:0 auto;"><div class="progress-bar"><div class="progress-fill blue" id="gen-progress" style="width:0%;"></div></div></div>
+        </div>
+      </div>
+
+      <!-- STEP 3: REVIEW -->
+      <div class="gen-step" id="step-2">
+        <div class="card mb-4">
+          <div class="card-header">
+            <div class="card-title">✅ Generated Exam — Review & Edit</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm btn-ghost" onclick="regenerate()">🔄 Regenerate</button>
+              <button class="btn btn-sm btn-primary" onclick="proceedToSave()">Next → Save</button>
+            </div>
+          </div>
+          <div id="preview-questions"></div>
+        </div>
+      </div>
+
+      <!-- STEP 4: SAVE -->
+      <div class="gen-step" id="step-3">
+        <div class="card">
+          <div class="card-title mb-4">💾 Save as Exam</div>
+          <div class="grid grid-2 gap-4">
+            <div class="form-group">
+              <label class="form-label">Exam Title *</label>
+              <input type="text" class="form-input" id="save-title"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Duration (minutes)</label>
+              <input type="number" class="form-input" id="save-duration" value="60"/>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label class="form-label">Instructions</label>
+              <textarea class="form-textarea" id="save-instructions" rows="3" placeholder="Instructions for students…"></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:16px;">
+            <button class="btn btn-ghost" onclick="goToStep(2)">← Back to Review</button>
+            <button class="btn btn-outline" onclick="saveGenExam('draft')">💾 Save as Draft</button>
+            <button class="btn btn-primary" onclick="saveGenExam('active')">🚀 Publish Active</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  let generatedQuestions = [];
+  let currentStep = 0;
+
+  function goToStep(n) {
+    currentStep = n;
+    document.querySelectorAll('.gen-step').forEach((s,i) => s.classList.toggle('active', i===n));
+    document.querySelectorAll('.step-dot').forEach((d,i) => {
+      d.classList.toggle('active', i===n);
+      d.classList.toggle('done', i<n);
+    });
+  }
+
+  async function startGeneration() {
+    const subject = document.getElementById('g-subject').value.trim();
+    const objectives = document.getElementById('g-objectives').value.trim();
+    if (!subject || !objectives) { Toast.error('Please fill in subject and objectives.'); return; }
+
+    goToStep(1);
+    const statuses = ['Analyzing learning objectives…','Crafting MCQ questions…','Generating short answer questions…','Writing essay prompts…','Building marking scheme…','Finalizing exam…'];
+    let si = 0;
+    const interval = setInterval(() => {
+      if (si < statuses.length - 1) {
+        document.getElementById('gen-status').textContent = statuses[++si];
+        document.getElementById('gen-progress').style.width = ((si+1)/statuses.length*100) + '%';
+      }
+    }, 1500);
+
+    const counts = { mcq: parseInt(document.getElementById('g-mcq').value)||10, short: parseInt(document.getElementById('g-short').value)||5, essay: parseInt(document.getElementById('g-essay').value)||2 };
+    const difficulty = document.getElementById('g-difficulty').value;
+    const fullObjectives = `${objectives}\nDifficulty: ${difficulty}`;
+
+    generatedQuestions = await AI.generateQuestions(subject, fullObjectives, counts);
+    clearInterval(interval);
+    document.getElementById('gen-progress').style.width = '100%';
+
+    if (!generatedQuestions.length) {
+      Toast.error('AI generation failed. Please try again.');
+      goToStep(0); return;
+    }
+
+    setTimeout(() => {
+      renderPreview();
+      goToStep(2);
+      document.getElementById('save-title').value = `${subject} Exam — ${new Date().toLocaleDateString()}`;
+    }, 600);
+  }
+
+  function renderPreview() {
+    const el = document.getElementById('preview-questions');
+    el.innerHTML = generatedQuestions.map((q, i) => `
+      <div class="preview-q">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <span style="font-weight:700;color:var(--gray-500);">Q${i+1}</span>
+          <span class="badge ${q.type==='mcq'?'badge-green':q.type==='short_answer'?'badge-blue':'badge-gold'}">${q.type==='mcq'?'MCQ':q.type==='short_answer'?'Short Answer':'Essay'}</span>
+          <span class="badge badge-gray">${q.points} pts</span>
+        </div>
+        <div style="font-weight:600;margin-bottom:10px;">${q.text}</div>
+        ${q.type==='mcq' && q.options ? q.options.map((o,oi) => `<div class="preview-option ${o===q.correct_answer||oi==q.correct_answer?'correct':'wrong'}">${String.fromCharCode(65+oi)}. ${o}</div>`).join('') : ''}
+        ${q.type!=='mcq'&&q.correct_answer?`<div style="background:var(--green-50);padding:10px;border-radius:6px;font-size:0.83rem;color:var(--green-700);margin-top:8px;"><strong>Expected:</strong> ${q.correct_answer}</div>`:''}
+      </div>`).join('');
+  }
+
+  function regenerate() {
+    if (Utils.confirm('Regenerate exam? Current questions will be replaced.')) {
+      goToStep(0);
+    }
+  }
+
+  function proceedToSave() { goToStep(3); }
+
+  async function saveGenExam(status) {
+    const title = document.getElementById('save-title').value.trim();
+    if (!title) { Toast.error('Please enter a title.'); return; }
+    const subject = document.getElementById('g-subject').value;
+    const examData = { teacher_id: user.id, title, subject, duration: parseInt(document.getElementById('save-duration').value)||60, instructions: document.getElementById('save-instructions').value, status, settings:{ auto_submit:true, max_violations:3, randomize:false, allow_review:true }, created_at: new Date().toISOString() };
+    const { data: exam, error } = await DB.createExam(examData);
+    if (error || !exam) { Toast.error('Save failed.'); return; }
+    const qData = generatedQuestions.map((q,i) => ({ exam_id:exam.id, type:q.type, text:q.text, options:q.options||null, correct_answer:q.correct_answer, points:q.points||2, sample_answer:q.correct_answer, order_index:i }));
+    await DB.createQuestions(qData);
+    Toast.success('Exam saved! Redirecting…');
+    setTimeout(() => window.location.href='TeacherExams.html', 1400);
+  }
+</script>
+</body>
+</html>

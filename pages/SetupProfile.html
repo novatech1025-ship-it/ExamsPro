@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Setup Profile — ExamsPro</title>
+  <link rel="stylesheet" href="../css/main.css"/>
+  <style>
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f0fdf4,#eff6ff);padding:24px;}
+    .card{background:white;border-radius:24px;padding:44px 40px;box-shadow:0 20px 60px rgba(0,0,0,.1);width:100%;max-width:500px;}
+    .step-bar{display:flex;gap:8px;margin-bottom:28px;}
+    .step{flex:1;height:4px;border-radius:2px;background:var(--gray-200);}
+    .step.done{background:var(--green-500);}.step.active{background:var(--blue-400);}
+    .av-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px;}
+    .av-circle{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,var(--green-400),var(--blue-400));display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:white;font-family:var(--font-display);overflow:hidden;cursor:pointer;border:4px solid var(--green-200);position:relative;}
+    .av-ov{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:white;font-size:1.4rem;opacity:0;transition:.2s;border-radius:50%;}
+    .av-circle:hover .av-ov{opacity:1;}
+    .prog{width:100%;height:4px;background:var(--gray-200);border-radius:2px;overflow:hidden;display:none;}
+    .prog-bar{height:100%;background:var(--green-500);width:0%;transition:width .3s;}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px;">
+    <div style="width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--green-500),var(--blue-600));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;color:white;font-size:.9rem;">E</div>
+    <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:800;">Exams<span style="color:var(--green-600);">Pro</span></div>
+  </div>
+  <div class="step-bar"><div class="step done"></div><div class="step active"></div><div class="step"></div></div>
+  <h1 style="font-family:var(--font-display);font-size:1.4rem;font-weight:800;margin-bottom:6px;">Set Up Your Profile</h1>
+  <p style="font-size:.87rem;color:var(--gray-500);margin-bottom:22px;" id="sub">Tell us about yourself to get started.</p>
+  <div class="av-wrap">
+    <div class="av-circle" id="avc" onclick="document.getElementById('avf').click()">
+      <span id="avinit">?</span><div class="av-ov">📷</div>
+    </div>
+    <input type="file" id="avf" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleFile(this)"/>
+    <div class="prog" id="prog"><div class="prog-bar" id="pbar"></div></div>
+    <span style="font-size:.76rem;color:var(--gray-400);" id="avlbl">Click to upload photo (optional)</span>
+  </div>
+  <div class="form-group"><label class="form-label">Full Name *</label><input type="text" class="form-input" id="fname" placeholder="e.g. Jane Doe" oninput="document.getElementById('avinit').textContent=Utils.initials(this.value)||'?'"/></div>
+  <div class="form-group" id="clsgrp"><label class="form-label">Class / Year *</label><input type="text" class="form-input" id="uclass" placeholder="e.g. Form 3A"/></div>
+  <div class="form-group" id="subjgrp" style="display:none;"><label class="form-label">Subject(s) Taught *</label><input type="text" class="form-input" id="usubj" placeholder="e.g. Mathematics, Biology"/></div>
+  <button class="btn btn-primary w-full btn-lg" onclick="submit()" style="justify-content:center;margin-top:6px;" id="sbtn">Complete Setup →</button>
+  <div class="form-error" id="err" style="display:none;text-align:center;margin-top:10px;"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/app.js"></script>
+<script>
+let avFile=null;
+initSupabase();
+const pending=Session.get('ep_pending_code');
+if(!pending)window.location.href='AccessPortal.html';
+if(pending.type==='teacher'){document.getElementById('clsgrp').style.display='none';document.getElementById('subjgrp').style.display='block';document.getElementById('sub').textContent='Enter your details to set up your teacher account.';}
+
+function handleFile(input){
+  const file=input.files[0];if(!file)return;
+  avFile=file;
+  const r=new FileReader();r.onload=e=>{document.getElementById('avc').innerHTML=`<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/><div class="av-ov" onclick="document.getElementById('avf').click()">📷</div>`;};r.readAsDataURL(file);
+  document.getElementById('avlbl').textContent=file.name;
+}
+
+async function submit(){
+  const name=document.getElementById('fname').value.trim();
+  const cls=document.getElementById('uclass').value.trim();
+  const subj=document.getElementById('usubj').value.trim();
+  if(!name){showErr('Please enter your full name.');return;}
+  if(pending.type==='student'&&!cls){showErr('Please enter your class.');return;}
+  if(pending.type==='teacher'&&!subj){showErr('Please enter your subject(s).');return;}
+  const btn=document.getElementById('sbtn');btn.disabled=true;btn.textContent='Creating account…';
+  try{
+    const ud={name,role:pending.type,access_code:pending.code,approved:pending.type==='student',created_at:new Date().toISOString()};
+    if(pending.type==='student')ud.class=cls;
+    if(pending.type==='teacher')ud.subject=subj;
+    const{data:user,error}=await supabase.from('users').insert(ud).select().single();
+    if(error)throw error;
+    if(avFile){
+      try{
+        document.getElementById('prog').style.display='block';document.getElementById('pbar').style.width='40%';
+        const url=await Storage.uploadProfilePic(user.id,avFile);
+        document.getElementById('pbar').style.width='90%';
+        await DB.updateUser(user.id,{profile_pic:url});user.profile_pic=url;
+        document.getElementById('pbar').style.width='100%';
+      }catch(e){console.warn('Pic upload failed:',e.message);}
+    }
+    await DB.markCodeUsed(pending.code,user.id);
+    Session.remove('ep_pending_code');Session.setUser(user);Session.setRole(user.role);
+    if(user.role==='teacher')window.location.href='PendingApproval.html';
+    else window.location.href='student/StudentDashboard.html';
+  }catch(e){showErr('Error: '+(e.message||'Unknown'));btn.disabled=false;btn.textContent='Complete Setup →';}
+}
+function showErr(m){const el=document.getElementById('err');el.textContent=m;el.style.display='block';}
+</script>
+</body>
+</html>

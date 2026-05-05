@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Student</div>
+      <a href="StudentDashboard.html" class="nav-item active"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="StudentExams.html" class="nav-item"><span class="nav-icon">📝</span> Available Exams</a>
+      <a href="StudentResults.html" class="nav-item"><span class="nav-icon">📊</span> My Results</a>
+      <a href="StudentAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">S</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Student</div><div class="user-role" id="user-class">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <div>
+          <div class="page-title" id="greeting">Hello 👋</div>
+          <div class="breadcrumb" id="today-date"></div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div style="position:relative;">
+          <button class="notif-btn" id="notif-btn">🔔<div class="notif-dot" id="notif-dot" style="display:none"></div></button>
+          <div class="notif-dropdown" id="notif-dropdown">
+            <div class="notif-dropdown-header"><strong style="font-size:0.9rem;">Notifications</strong></div>
+            <div id="notif-list"></div>
+          </div>
+        </div>
+        <a href="StudentExams.html" class="btn btn-primary">📝 Take an Exam</a>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">📝</div><div><div class="stat-value" id="s-available">—</div><div class="stat-label">Available Exams</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">✅</div><div><div class="stat-value" id="s-taken">—</div><div class="stat-label">Exams Taken</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">📊</div><div><div class="stat-value" id="s-avg">—</div><div class="stat-label">Average Score</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">🎯</div><div><div class="stat-value" id="s-passrate">—</div><div class="stat-label">Pass Rate</div></div></div>
+      </div>
+
+      <div class="grid grid-2 gap-4">
+        <!-- AVAILABLE EXAMS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📝 Available Exams</div>
+            <a href="StudentExams.html" class="btn btn-sm btn-outline">View All</a>
+          </div>
+          <div id="available-list"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+
+        <!-- RECENT RESULTS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 Recent Results</div>
+            <a href="StudentResults.html" class="btn btn-sm btn-outline">View All</a>
+          </div>
+          <div id="results-list"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+
+        <!-- PERFORMANCE SUMMARY -->
+        <div class="card" style="grid-column:1/-1;">
+          <div class="card-title mb-4">🏆 Performance Summary</div>
+          <div id="performance-summary"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('student')) {}
+  initSupabase();
+  const user = Session.getUser();
+  const hour = new Date().getHours();
+  document.getElementById('greeting').textContent = (hour<12?'Good morning':hour<18?'Good afternoon':'Good evening') + `, ${user.name} 👋`;
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-class').textContent = user.class || 'Student';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+  NotifBell.init(user.id);
+
+  async function loadDashboard() {
+    const [exams, subs] = await Promise.all([
+      supabase.from('exams').select('id,title,subject,duration,status').eq('status','active'),
+      supabase.from('submissions').select('*, exams(title,subject,pass_score)').eq('student_id', user.id).order('submitted_at',{ascending:false})
+    ]);
+    const activeExams = exams.data || [];
+    const mySubmissions = subs.data || [];
+    const completedExamIds = mySubmissions.map(s => s.exam_id);
+    const available = activeExams.filter(e => !completedExamIds.includes(e.id));
+    const scored = mySubmissions.filter(s => s.score_percentage != null);
+    const avg = scored.length ? Math.round(scored.reduce((a,s)=>a+s.score_percentage,0)/scored.length) : 0;
+    const passRate = scored.length ? Math.round(scored.filter(s=>s.score_percentage>=50).length/scored.length*100) : 0;
+
+    document.getElementById('s-available').textContent = available.length;
+    document.getElementById('s-taken').textContent = mySubmissions.length;
+    document.getElementById('s-avg').textContent = avg + '%';
+    document.getElementById('s-passrate').textContent = passRate + '%';
+
+    const al = document.getElementById('available-list');
+    if (!available.length) { al.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>No exams available right now</p></div>'; }
+    else { al.innerHTML = available.slice(0,4).map(e => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--gray-100);">
+        <div><div style="font-weight:600;font-size:0.88rem;">${e.title}</div><div style="font-size:0.75rem;color:var(--gray-500);">${e.subject||''} · ${e.duration} min</div></div>
+        <a href="TakeExam.html?id=${e.id}" class="btn btn-sm btn-primary">Start</a>
+      </div>`).join(''); }
+
+    const rl = document.getElementById('results-list');
+    if (!mySubmissions.length) { rl.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><p>No results yet</p></div>'; }
+    else { rl.innerHTML = mySubmissions.slice(0,5).map(s => {
+      const pct = s.score_percentage;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--gray-100);">
+        <div><div style="font-weight:600;font-size:0.85rem;">${s.exams?.title||'—'}</div><div style="font-size:0.72rem;color:var(--gray-500);">${Utils.timeAgo(s.submitted_at)}</div></div>
+        ${pct!=null?`<span class="badge badge-${pct>=50?'green':'red'}">${pct}%</span>`:'<span class="badge badge-gold">Pending</span>'}
+      </div>`;
+    }).join(''); }
+
+    // Performance summary
+    const ps = document.getElementById('performance-summary');
+    if (!scored.length) { ps.innerHTML = '<p style="color:var(--gray-400);font-size:0.85rem;">Complete some exams to see your performance summary.</p>'; }
+    else {
+      const best = Math.max(...scored.map(s=>s.score_percentage));
+      const lowest = Math.min(...scored.map(s=>s.score_percentage));
+      ps.innerHTML = `<div class="grid grid-4 gap-4">
+        ${[['Total Attempts',mySubmissions.length,'blue'],['Average',avg+'%',avg>=50?'green':'red'],['Best Score',best+'%','green'],['Pass Rate',passRate+'%',passRate>=50?'green':'red']]
+        .map(([l,v,c])=>`<div style="text-align:center;padding:16px;background:var(--gray-50);border-radius:var(--radius);"><div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--${c}-600);">${v}</div><div style="font-size:0.78rem;color:var(--gray-500);margin-top:4px;">${l}</div></div>`).join('')}
+      </div>`;
+    }
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Edit Exam — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <style>
+    .question-card{background:var(--gray-50);border:2px solid var(--gray-200);border-radius:var(--radius);padding:20px;margin-bottom:14px;position:relative;transition:border-color 0.2s;}
+    .question-card:hover{border-color:var(--green-300);}
+    .option-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+    .add-option-btn{background:none;border:2px dashed var(--gray-300);border-radius:var(--radius-sm);padding:8px;width:100%;cursor:pointer;color:var(--gray-500);font-size:0.83rem;transition:all 0.2s;}
+    .add-option-btn:hover{border-color:var(--green-400);color:var(--green-600);}
+    .toggle{position:relative;display:inline-block;width:48px;height:26px;}
+    .toggle input{opacity:0;width:0;height:0;}
+    .slider{position:absolute;cursor:pointer;inset:0;background:var(--gray-300);transition:.3s;border-radius:26px;}
+    .slider:before{position:absolute;content:"";height:20px;width:20px;left:3px;bottom:3px;background:white;transition:.3s;border-radius:50%;}
+    input:checked+.slider{background:var(--green-500);}
+    input:checked+.slider:before{transform:translateX(22px);}
+  </style>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item active"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">Edit Exam</span>
+      </div>
+      <div class="top-bar-right">
+        <a href="TeacherExams.html" class="btn btn-ghost">Cancel</a>
+        <button class="btn btn-primary" onclick="saveExam()">💾 Save Changes</button>
+      </div>
+    </header>
+    <main class="page-content">
+      <div id="loading-state" class="page-loader" style="min-height:300px;"><div class="spinner"></div></div>
+      <div id="edit-content" style="display:none;">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(0,this)">📋 Details</button>
+          <button class="tab-btn" onclick="switchTab(1,this)">❓ Questions</button>
+          <button class="tab-btn" onclick="switchTab(2,this)">⚙️ Settings</button>
+        </div>
+
+        <!-- DETAILS TAB -->
+        <div class="tab-panel active" id="tp-0">
+          <div class="card">
+            <div class="card-title mb-4">Exam Information</div>
+            <div class="grid grid-2 gap-4">
+              <div class="form-group"><label class="form-label">Exam Title *</label><input type="text" class="form-input" id="exam-title"/></div>
+              <div class="form-group"><label class="form-label">Subject *</label><input type="text" class="form-input" id="exam-subject"/></div>
+              <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Description</label><textarea class="form-textarea" id="exam-desc" rows="3"></textarea></div>
+              <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Instructions</label><textarea class="form-textarea" id="exam-instructions" rows="4"></textarea></div>
+              <div class="form-group"><label class="form-label">Duration (minutes)</label><input type="number" class="form-input" id="exam-duration" min="5"/></div>
+              <div class="form-group"><label class="form-label">Passing Score (%)</label><input type="number" class="form-input" id="exam-pass-score" min="0" max="100"/></div>
+              <div class="form-group"><label class="form-label">Start Date</label><input type="datetime-local" class="form-input" id="exam-start"/></div>
+              <div class="form-group"><label class="form-label">End Date</label><input type="datetime-local" class="form-input" id="exam-end"/></div>
+              <div class="form-group"><label class="form-label">Status</label>
+                <select class="form-select" id="exam-status">
+                  <option value="draft">⚪ Draft</option>
+                  <option value="active">🟢 Active</option>
+                  <option value="ended">🔴 Ended</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUESTIONS TAB -->
+        <div class="tab-panel" id="tp-1">
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">❓ Questions (<span id="q-count">0</span>)</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-outline" onclick="addQuestion('mcq')">+ MCQ</button>
+                <button class="btn btn-sm btn-outline-blue" onclick="addQuestion('short_answer')">+ Short Answer</button>
+                <button class="btn btn-sm btn-ghost" style="border:2px solid var(--gray-200);" onclick="addQuestion('essay')">+ Essay</button>
+              </div>
+            </div>
+            <div id="questions-list"></div>
+          </div>
+        </div>
+
+        <!-- SETTINGS TAB -->
+        <div class="tab-panel" id="tp-2">
+          <div class="grid grid-2 gap-4">
+            <div class="card">
+              <div class="card-title mb-4">🔒 Security</div>
+              <div style="display:grid;gap:16px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-weight:600;font-size:0.9rem;">Auto-submit on violations</div></div><label class="toggle"><input type="checkbox" id="s-autosubmit"/><span class="slider"></span></label></div>
+                <div class="form-group" style="margin:0;"><label class="form-label">Max Violations</label><input type="number" class="form-input" id="s-maxviolations" min="1" max="20"/></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-weight:600;font-size:0.9rem;">Randomize Questions</div></div><label class="toggle"><input type="checkbox" id="s-randomize"/><span class="slider"></span></label></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-weight:600;font-size:0.9rem;">Allow Review</div></div><label class="toggle"><input type="checkbox" id="s-review"/><span class="slider"></span></label></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title mb-4">🤖 AI Proctoring</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;"><div><div style="font-weight:600;">Enable Proctoring</div></div><label class="toggle"><input type="checkbox" id="s-proctoring" onchange="document.getElementById('proctor-opts').style.display=this.checked?'grid':'none'"/><span class="slider"></span></label></div>
+              <div id="proctor-opts" style="display:none;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);padding:10px;border-radius:8px;"><span style="font-size:0.83rem;font-weight:600;">Face Absence</span><label class="toggle"><input type="checkbox" id="p-face"/><span class="slider"></span></label></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);padding:10px;border-radius:8px;"><span style="font-size:0.83rem;font-weight:600;">Multiple Faces</span><label class="toggle"><input type="checkbox" id="p-multiface"/><span class="slider"></span></label></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);padding:10px;border-radius:8px;"><span style="font-size:0.83rem;font-weight:600;">Phone Detection</span><label class="toggle"><input type="checkbox" id="p-phone"/><span class="slider"></span></label></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);padding:10px;border-radius:8px;"><span style="font-size:0.83rem;font-weight:600;">Background Audio</span><label class="toggle"><input type="checkbox" id="p-audio"/><span class="slider"></span></label></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  const examId = new URLSearchParams(window.location.search).get('id');
+  if (!examId) window.location.href = 'TeacherExams.html';
+
+  let questions = [], existingExam;
+
+  function switchTab(idx, btn) {
+    document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+    document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  }
+
+  async function loadExam() {
+    const { data } = await DB.getExam(examId);
+    if (!data) { Toast.error('Exam not found.'); window.location.href='TeacherExams.html'; return; }
+    existingExam = data;
+    questions = (data.questions || []).map(q => ({...q}));
+
+    document.getElementById('exam-title').value = data.title || '';
+    document.getElementById('exam-subject').value = data.subject || '';
+    document.getElementById('exam-desc').value = data.description || '';
+    document.getElementById('exam-instructions').value = data.instructions || '';
+    document.getElementById('exam-duration').value = data.duration || 60;
+    document.getElementById('exam-pass-score').value = data.pass_score || 50;
+    document.getElementById('exam-status').value = data.status || 'draft';
+    if (data.start_date) document.getElementById('exam-start').value = data.start_date.slice(0,16);
+    if (data.end_date) document.getElementById('exam-end').value = data.end_date.slice(0,16);
+
+    const s = data.settings || {};
+    document.getElementById('s-autosubmit').checked = s.auto_submit !== false;
+    document.getElementById('s-maxviolations').value = s.max_violations || 3;
+    document.getElementById('s-randomize').checked = !!s.randomize;
+    document.getElementById('s-review').checked = s.allow_review !== false;
+    const p = s.proctoring || {};
+    document.getElementById('s-proctoring').checked = !!p.enabled;
+    if (p.enabled) document.getElementById('proctor-opts').style.display = 'grid';
+    document.getElementById('p-face').checked = p.face !== false;
+    document.getElementById('p-multiface').checked = p.multiple_faces !== false;
+    document.getElementById('p-phone').checked = !!p.phone;
+    document.getElementById('p-audio').checked = !!p.audio;
+
+    renderQuestions();
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('edit-content').style.display = 'block';
+  }
+
+  function addQuestion(type, data={}) {
+    const id = data.id || ('q_' + Date.now());
+    const q = { id, type, text:data.text||'', options:data.options||['','','',''], correct_answer:data.correct_answer||'', points:data.points||(type==='mcq'?2:type==='short_answer'?5:10), sample_answer:data.sample_answer||'', isNew:!data.exam_id };
+    questions.push(q);
+    renderQuestions();
+  }
+
+  function removeQuestion(id) { questions = questions.filter(q=>q.id!==id); renderQuestions(); }
+
+  function renderQuestions() {
+    document.getElementById('q-count').textContent = questions.length;
+    const list = document.getElementById('questions-list');
+    list.innerHTML = questions.map((q,idx) => `
+      <div class="question-card">
+        <div style="position:absolute;top:12px;right:12px;"><span class="badge ${q.type==='mcq'?'badge-green':q.type==='short_answer'?'badge-blue':'badge-gold'}">${q.type==='mcq'?'MCQ':q.type==='short_answer'?'Short Answer':'Essay'}</span></div>
+        <div style="display:flex;gap:10px;margin-bottom:12px;align-items:flex-start;padding-right:100px;">
+          <span style="font-weight:700;color:var(--gray-400);min-width:24px;">${idx+1}.</span>
+          <textarea class="form-textarea" style="margin:0;" rows="2" placeholder="Question text…" oninput="updateQ('${q.id}','text',this.value)">${q.text}</textarea>
+        </div>
+        ${q.type==='mcq'?`<div id="opts-${q.id}">`+(q.options||[]).map((opt,i)=>`<div class="option-row"><input type="radio" name="correct-${q.id}" value="${i}" ${q.correct_answer==i?'checked':''} onchange="updateQ('${q.id}','correct_answer',${i})"/><input type="text" class="form-input" value="${opt}" placeholder="Option ${String.fromCharCode(65+i)}…" oninput="updateOption('${q.id}',${i},this.value)"/>${(q.options||[]).length>2?`<button class="btn btn-sm btn-ghost btn-icon" onclick="removeOption('${q.id}',${i})">✕</button>`:''}</div>`).join('')+`<button class="add-option-btn" onclick="addOption('${q.id}')">+ Add Option</button></div>`:''}
+        ${q.type==='short_answer'?`<div class="form-group"><label class="form-label">Correct Answer</label><input type="text" class="form-input" value="${q.correct_answer||''}" oninput="updateQ('${q.id}','correct_answer',this.value)"/></div>`:''}
+        <div style="display:flex;gap:10px;align-items:center;margin-top:10px;">
+          <label class="form-label" style="margin:0;">Points:</label>
+          <input type="number" class="form-input" style="width:70px;" value="${q.points}" min="1" oninput="updateQ('${q.id}','points',+this.value)"/>
+          <button class="btn btn-sm btn-danger" onclick="removeQuestion('${q.id}')">🗑 Remove</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function updateQ(id,field,val){const q=questions.find(q=>q.id===id);if(q)q[field]=val;}
+  function updateOption(id,i,val){const q=questions.find(q=>q.id===id);if(q)q.options[i]=val;}
+  function addOption(id){const q=questions.find(q=>q.id===id);if(q&&q.options.length<6){q.options.push('');renderQuestions();}}
+  function removeOption(id,i){const q=questions.find(q=>q.id===id);if(q&&q.options.length>2){q.options.splice(i,1);renderQuestions();}}
+
+  async function saveExam() {
+    const updates = {
+      title:document.getElementById('exam-title').value.trim(),
+      subject:document.getElementById('exam-subject').value.trim(),
+      description:document.getElementById('exam-desc').value,
+      instructions:document.getElementById('exam-instructions').value,
+      duration:parseInt(document.getElementById('exam-duration').value)||60,
+      pass_score:parseInt(document.getElementById('exam-pass-score').value)||50,
+      status:document.getElementById('exam-status').value,
+      start_date:document.getElementById('exam-start').value||null,
+      end_date:document.getElementById('exam-end').value||null,
+      settings:{
+        auto_submit:document.getElementById('s-autosubmit').checked,
+        max_violations:parseInt(document.getElementById('s-maxviolations').value)||3,
+        randomize:document.getElementById('s-randomize').checked,
+        allow_review:document.getElementById('s-review').checked,
+        proctoring:{
+          enabled:document.getElementById('s-proctoring').checked,
+          face:document.getElementById('p-face').checked,
+          multiple_faces:document.getElementById('p-multiface').checked,
+          phone:document.getElementById('p-phone').checked,
+          audio:document.getElementById('p-audio').checked
+        }
+      },
+      updated_at:new Date().toISOString()
+    };
+    if (!updates.title){Toast.error('Title required.');return;}
+    await DB.updateExam(examId, updates);
+    // Delete old questions and reinsert
+    await supabase.from('questions').delete().eq('exam_id', examId);
+    if (questions.length) {
+      const qData = questions.map((q,i)=>({exam_id:examId,type:q.type,text:q.text,options:q.options||null,correct_answer:q.correct_answer,points:q.points,sample_answer:q.sample_answer||null,order_index:i}));
+      await DB.createQuestions(qData);
+    }
+    Toast.success('Exam updated!');
+    setTimeout(()=>window.location.href='TeacherExams.html',1200);
+  }
+
+  loadExam();
+</script>
+</body>
+</html>

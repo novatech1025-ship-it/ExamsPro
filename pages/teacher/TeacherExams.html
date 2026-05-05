@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Exams — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item active"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">My Exams</span>
+      </div>
+      <div class="top-bar-right">
+        <div style="position:relative;">
+          <button class="notif-btn" id="notif-btn">🔔<div class="notif-dot" id="notif-dot" style="display:none"></div></button>
+          <div class="notif-dropdown" id="notif-dropdown"><div class="notif-dropdown-header"><strong style="font-size:0.9rem;">Notifications</strong></div><div id="notif-list"></div></div>
+        </div>
+        <a href="CreateExam.html" class="btn btn-primary">+ New Exam</a>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="filter-bar mb-4">
+        <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search exams…" oninput="filterSearch(this.value)"/></div>
+        <select class="form-select" style="width:auto;" onchange="filterStatus(this.value)">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="ended">Ended</option>
+        </select>
+        <button class="btn btn-danger btn-sm" id="bulk-del-btn" style="display:none;" onclick="bulkDelete()">🗑 Delete Selected</button>
+      </div>
+
+      <div id="exams-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;">
+        <div class="page-loader"><div class="spinner"></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- CONFIRM STATUS MODAL -->
+<div class="modal-overlay" id="status-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="status-modal-title">Change Status</div><button class="modal-close" onclick="closeModal('status-modal')">✕</button></div>
+    <div class="modal-body" id="status-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('status-modal')">Cancel</button>
+      <button class="btn btn-primary" id="status-confirm-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+  NotifBell.init(user.id);
+
+  let allExams = [], selected = new Set();
+
+  async function loadExams() {
+    const [exams, subs] = await Promise.all([
+      supabase.from('exams').select('*, questions(id)').eq('teacher_id', user.id).order('created_at',{ascending:false}),
+      supabase.from('submissions').select('exam_id')
+    ]);
+    allExams = exams.data || [];
+    const subData = subs.data || [];
+    renderExams(allExams, subData);
+  }
+
+  function renderExams(data, subData) {
+    const grid = document.getElementById('exams-grid');
+    if (!data.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">📝</div><h3>No Exams Yet</h3><p>Create your first exam to get started.</p><a href="CreateExam.html" class="btn btn-primary mt-4">+ Create Exam</a></div>`;
+      return;
+    }
+    grid.innerHTML = data.map(e => {
+      const subCount = subData ? subData.filter(s => s.exam_id === e.id).length : 0;
+      const qCount = e.questions?.length || 0;
+      const isSelected = selected.has(e.id);
+      return `
+      <div class="card" style="border:2px solid ${isSelected?'var(--blue-400)':'var(--gray-200)'};position:relative;transition:border-color 0.2s;">
+        <div style="position:absolute;top:14px;right:14px;display:flex;gap:6px;align-items:center;">
+          <input type="checkbox" ${isSelected?'checked':''} onchange="toggleSelect('${e.id}',this)" style="width:16px;height:16px;cursor:pointer;"/>
+          ${Utils.statusBadge(e.status)}
+        </div>
+        <div style="padding-right:80px;">
+          <div style="font-family:var(--font-display);font-size:1rem;font-weight:700;color:var(--gray-900);margin-bottom:4px;">${e.title}</div>
+          <div style="font-size:0.8rem;color:var(--gray-500);margin-bottom:14px;">${e.subject||'No subject'}</div>
+        </div>
+        <div style="display:flex;gap:16px;margin-bottom:16px;">
+          <div style="text-align:center;"><div style="font-weight:700;font-size:1.1rem;color:var(--gray-900);">${qCount}</div><div style="font-size:0.72rem;color:var(--gray-500);">Questions</div></div>
+          <div style="text-align:center;"><div style="font-weight:700;font-size:1.1rem;color:var(--gray-900);">${e.duration||'—'}</div><div style="font-size:0.72rem;color:var(--gray-500);">Minutes</div></div>
+          <div style="text-align:center;"><div style="font-weight:700;font-size:1.1rem;color:var(--gray-900);">${subCount}</div><div style="font-size:0.72rem;color:var(--gray-500);">Submissions</div></div>
+        </div>
+        ${e.start_date?`<div style="font-size:0.75rem;color:var(--gray-400);margin-bottom:12px;">📅 ${Utils.formatDateTime(e.start_date)} → ${Utils.formatDateTime(e.end_date)}</div>`:''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="PreviewExam.html?id=${e.id}" class="btn btn-sm btn-ghost" style="border:1px solid var(--gray-200);">👁 Preview</a>
+          <a href="EditExam.html?id=${e.id}" class="btn btn-sm btn-outline">✏️ Edit</a>
+          ${e.status==='draft'?`<button class="btn btn-sm btn-primary" onclick="changeStatus('${e.id}','active')">🟢 Activate</button>`:''}
+          ${e.status==='active'?`<button class="btn btn-sm btn-danger" onclick="changeStatus('${e.id}','ended')">🔴 End</button>`:''}
+          <button class="btn btn-sm btn-danger" onclick="deleteExam('${e.id}')">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleSelect(id, cb) {
+    cb.checked ? selected.add(id) : selected.delete(id);
+    document.getElementById('bulk-del-btn').style.display = selected.size > 0 ? 'inline-flex' : 'none';
+    loadExams();
+  }
+
+  function filterSearch(q) {
+    renderExams(allExams.filter(e => e.title.toLowerCase().includes(q.toLowerCase()) || (e.subject||'').toLowerCase().includes(q.toLowerCase())), null);
+  }
+  function filterStatus(s) { renderExams(s ? allExams.filter(e => e.status===s) : allExams, null); }
+
+  async function changeStatus(id, status) {
+    const labels = { active:'Make Active', ended:'End Exam' };
+    const msgs = { active:'This will make the exam visible and available to students.', ended:'This will close the exam. Students can no longer submit answers.' };
+    document.getElementById('status-modal-title').textContent = labels[status];
+    document.getElementById('status-modal-body').innerHTML = `<p style="color:var(--gray-600);">${msgs[status]}</p>`;
+    document.getElementById('status-confirm-btn').onclick = async () => {
+      await DB.updateExam(id, { status, updated_at: new Date().toISOString() });
+      closeModal('status-modal'); Toast.success('Exam status updated!'); loadExams();
+    };
+    openModal('status-modal');
+  }
+
+  async function deleteExam(id) {
+    if (!Utils.confirm('Delete this exam and all its questions? This cannot be undone.')) return;
+    await supabase.from('questions').delete().eq('exam_id', id);
+    await DB.deleteExam(id);
+    Toast.success('Exam deleted.'); loadExams();
+  }
+
+  async function bulkDelete() {
+    if (!Utils.confirm(`Delete ${selected.size} exam(s)?`)) return;
+    for (const id of selected) {
+      await supabase.from('questions').delete().eq('exam_id', id);
+      await DB.deleteExam(id);
+    }
+    selected.clear();
+    document.getElementById('bulk-del-btn').style.display = 'none';
+    Toast.success('Exams deleted.'); loadExams();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  loadExams();
+</script>
+</body>
+</html>

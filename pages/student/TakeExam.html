@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Take Exam — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body{background:#0f172a;color:white;margin:0;}
+    #intro-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0f172a,#1e3a5f);}
+    .intro-card{background:white;color:var(--gray-800);border-radius:24px;padding:44px;max-width:600px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,0.4);}
+    .intro-logo{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+    .intro-logo-mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--green-500),var(--blue-600));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;color:white;}
+    .intro-logo-text{font-family:var(--font-display);font-size:1.2rem;font-weight:800;}
+    .intro-logo-text span{color:var(--green-600);}
+    .intro-meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+    .meta-chip{font-size:0.78rem;background:var(--gray-100);color:var(--gray-600);padding:4px 10px;border-radius:6px;}
+    .rule-item{display:flex;gap:10px;margin-bottom:9px;font-size:0.84rem;color:var(--gray-600);align-items:flex-start;}
+    .camera-box{background:#eff6ff;border:2px solid #bfdbfe;border-radius:12px;padding:14px;margin:14px 0;}
+    #exam-screen{display:none;flex-direction:column;min-height:100vh;}
+    .exam-topbar{background:#0a0f1e;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;border-bottom:1px solid rgba(255,255,255,0.07);}
+    .exam-title-bar{font-family:var(--font-display);font-size:0.95rem;font-weight:700;color:white;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .timer-display{font-family:var(--font-display);font-size:1.4rem;font-weight:800;padding:6px 14px;border-radius:8px;background:rgba(255,255,255,0.07);color:white;min-width:80px;text-align:center;}
+    .timer-display.warn{color:#fbbf24;background:rgba(251,191,36,0.12);}
+    .timer-display.danger{color:#f87171;background:rgba(248,113,113,0.12);animation:blink 1s infinite;}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+    .vbar{background:rgba(239,68,68,0.18);border-bottom:1px solid rgba(239,68,68,0.35);padding:7px 24px;font-size:0.8rem;color:#fca5a5;display:none;align-items:center;gap:8px;}
+    .exam-body{flex:1;display:flex;overflow:hidden;}
+    .q-nav{width:210px;background:#0a0f1e;padding:18px 14px;overflow-y:auto;border-right:1px solid rgba(255,255,255,0.06);flex-shrink:0;}
+    .nav-lbl{font-size:0.65rem;text-transform:uppercase;letter-spacing:.1em;color:#4b5563;margin-bottom:10px;font-weight:700;}
+    .q-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+    .qbtn{aspect-ratio:1;border-radius:6px;border:2px solid rgba(255,255,255,0.08);background:transparent;color:#6b7280;font-size:0.7rem;font-weight:700;cursor:pointer;transition:all .15s;}
+    .qbtn:hover{border-color:rgba(255,255,255,0.25);color:white;}
+    .qbtn.answered{background:#065f46;border-color:#10b981;color:white;}
+    .qbtn.current{background:#1d4ed8;border-color:#60a5fa;color:white;}
+    .qbtn.flagged{background:rgba(245,158,11,0.15);border-color:#f59e0b;color:#f59e0b;}
+    .q-area{flex:1;padding:32px;overflow-y:auto;background:#111827;}
+    .q-hdr{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+    .q-num{font-family:var(--font-display);font-size:2rem;font-weight:800;color:rgba(255,255,255,0.15);}
+    .q-pill{font-size:0.68rem;font-weight:700;text-transform:uppercase;padding:3px 10px;border-radius:99px;}
+    .q-pill.mcq{background:rgba(16,185,129,0.15);color:#6ee7b7;}
+    .q-pill.short{background:rgba(59,130,246,0.15);color:#93c5fd;}
+    .q-pill.essay{background:rgba(245,158,11,0.15);color:#fcd34d;}
+    .q-text{font-size:1.05rem;line-height:1.75;color:rgba(255,255,255,0.9);margin-bottom:22px;font-weight:500;}
+    .opt-btn{display:flex;align-items:center;gap:14px;width:100%;padding:13px 18px;border-radius:12px;border:2px solid rgba(255,255,255,0.09);background:rgba(255,255,255,0.025);color:rgba(255,255,255,0.82);font-size:0.88rem;cursor:pointer;transition:all .15s;margin-bottom:9px;text-align:left;font-family:var(--font-body);}
+    .opt-btn:hover{border-color:rgba(255,255,255,0.22);background:rgba(255,255,255,0.06);}
+    .opt-btn.sel{border-color:#10b981;background:rgba(16,185,129,0.1);color:#6ee7b7;}
+    .opt-letter{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.75rem;flex-shrink:0;}
+    .opt-btn.sel .opt-letter{background:#10b981;color:white;}
+    .ans-input{width:100%;background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.1);border-radius:12px;padding:14px 18px;color:white;font-family:var(--font-body);font-size:0.9rem;outline:none;transition:border-color .2s;resize:vertical;}
+    .ans-input:focus{border-color:#60a5fa;}
+    .ans-input::placeholder{color:rgba(255,255,255,0.22);}
+    .q-btns{display:flex;gap:10px;margin-top:22px;justify-content:space-between;flex-wrap:wrap;}
+    .vflash{position:fixed;inset:0;background:rgba(239,68,68,0.22);z-index:9999;pointer-events:none;opacity:0;transition:opacity .1s;}
+    .vflash.show{opacity:1;}
+    #webcam-wrap{position:fixed;bottom:20px;right:20px;width:140px;border-radius:12px;overflow:hidden;border:2px solid #10b981;z-index:200;display:none;background:#000;}
+    #webcam-wrap video{width:100%;display:block;}
+    .wlbl{font-size:0.62rem;color:white;background:rgba(0,0,0,0.65);padding:3px 8px;text-align:center;}
+    #face-st{font-size:0.68rem;padding:2px 6px;text-align:center;color:#6ee7b7;}
+    #submit-screen{display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:linear-gradient(135deg,#0f172a,#1e3a5f);}
+    .sub-card{background:white;color:var(--gray-800);border-radius:24px;padding:52px 44px;max-width:480px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,0.5);}
+    @media(max-width:768px){.q-nav{display:none;}.q-area{padding:18px 14px;}.exam-topbar{padding:10px 14px;}}
+  </style>
+</head>
+<body>
+<div class="vflash" id="vflash"></div>
+
+<!-- INTRO -->
+<div id="intro-screen">
+  <div class="intro-card">
+    <div class="intro-logo">
+      <div class="intro-logo-mark">E</div>
+      <div class="intro-logo-text">Exams<span>Pro</span></div>
+    </div>
+    <div id="intro-loading" style="padding:40px;text-align:center;"><div class="spinner" style="margin:0 auto;border-top-color:var(--green-500);"></div></div>
+    <div id="intro-body" style="display:none;">
+      <h1 style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;margin-bottom:6px;" id="intro-title">—</h1>
+      <div style="font-size:0.84rem;color:var(--gray-500);margin-bottom:10px;" id="intro-teacher">—</div>
+      <div class="intro-meta" id="intro-meta"></div>
+      <div style="font-size:0.84rem;background:var(--gray-50);border-radius:10px;padding:13px;margin-bottom:14px;color:var(--gray-600);line-height:1.6;" id="intro-instr">—</div>
+      <div style="margin-bottom:14px;">
+        <div class="rule-item"><span>🔒</span><span>Exam runs in <strong>fullscreen</strong>. Exiting triggers a violation.</span></div>
+        <div class="rule-item"><span>🚫</span><span>Tab switching, copy/paste, and right-click are <strong>blocked</strong>.</span></div>
+        <div class="rule-item"><span>⚠️</span><span>Too many violations will <strong>auto-submit</strong> your exam.</span></div>
+        <div class="rule-item"><span>💾</span><span>Answers are <strong>auto-saved</strong> every 30 seconds.</span></div>
+      </div>
+      <div class="camera-box" id="cam-consent" style="display:none;">
+        <div style="font-weight:700;font-size:0.88rem;color:#1d4ed8;margin-bottom:5px;">🎥 AI Proctoring Enabled</div>
+        <div style="font-size:0.8rem;color:#2563eb;line-height:1.5;">This exam uses webcam monitoring. By clicking Start you consent to camera use for proctoring.</div>
+      </div>
+      <button class="btn btn-primary btn-lg w-full" id="start-btn" onclick="startExam()" style="justify-content:center;margin-top:6px;">🚀 Start Exam</button>
+      <div style="margin-top:12px;text-align:center;"><a href="StudentExams.html" style="font-size:0.8rem;color:var(--gray-400);">← Back to Exams</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- EXAM -->
+<div id="exam-screen">
+  <div class="exam-topbar">
+    <div class="exam-title-bar" id="etitle">Exam</div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="font-size:0.72rem;color:rgba(255,255,255,0.4);">Q<span id="cqn">1</span>/<span id="tqn">0</span></div>
+      <div class="timer-display" id="timer">00:00</div>
+      <div style="font-size:0.72rem;color:rgba(255,255,255,0.4);">⚠️<span id="vc">0</span>/<span id="mv">3</span></div>
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="confirmSubmit()">Submit</button>
+  </div>
+  <div class="vbar" id="vbar"><span>⚠️</span><span id="vmsg">Violation recorded</span></div>
+  <div class="exam-body">
+    <div class="q-nav">
+      <div class="nav-lbl">Questions</div>
+      <div class="q-grid" id="qgrid"></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);display:grid;gap:4px;font-size:0.68rem;">
+        <div style="display:flex;align-items:center;gap:5px;color:#6b7280;"><div style="width:9px;height:9px;border-radius:2px;background:#065f46;"></div>Answered</div>
+        <div style="display:flex;align-items:center;gap:5px;color:#6b7280;"><div style="width:9px;height:9px;border-radius:2px;background:#1d4ed8;"></div>Current</div>
+        <div style="display:flex;align-items:center;gap:5px;color:#6b7280;"><div style="width:9px;height:9px;border-radius:2px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;"></div>Flagged</div>
+      </div>
+    </div>
+    <div class="q-area" id="qarea"></div>
+  </div>
+</div>
+
+<!-- SUBMIT -->
+<div id="submit-screen">
+  <div class="sub-card">
+    <div style="font-size:4rem;margin-bottom:18px;" id="sicon">✅</div>
+    <h2 style="font-family:var(--font-display);font-size:1.6rem;margin-bottom:8px;" id="stitle">Submitted!</h2>
+    <p style="color:var(--gray-500);font-size:0.87rem;margin-bottom:22px;" id="sdesc">Your answers have been saved.</p>
+    <div id="sscore" style="display:none;background:var(--gray-50);border-radius:12px;padding:22px;margin-bottom:18px;">
+      <div style="font-family:var(--font-display);font-size:3.5rem;font-weight:800;" id="fscore">—</div>
+      <div style="font-size:0.84rem;color:var(--gray-500);margin-top:4px;" id="flabel">Your Score</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <a href="StudentResults.html" class="btn btn-primary w-full" style="justify-content:center;">📊 View My Results</a>
+      <button id="cert-btn" class="btn btn-outline w-full" style="display:none;justify-content:center;" onclick="downloadCert()">⬇ Download Certificate</button>
+    </div>
+  </div>
+</div>
+
+<div id="webcam-wrap"><video id="wvid" autoplay muted playsinline></video><div class="wlbl">🔴 Proctoring</div><div id="face-st">👤 OK</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+if(!requireRole('student')){}
+initSupabase();
+const user=Session.getUser();
+const examId=new URLSearchParams(window.location.search).get('id');
+if(!examId)window.location.href='StudentExams.html';
+
+let exam,questions=[],answers={},submissionId=null;
+let currentQ=0,violations=0,maxViolations=3;
+let timerInterval,faceInterval,heartbeatInterval,timeLeft;
+let webcamStream=null,flagged=new Set(),finalSub=null;
+
+async function loadExam(){
+  const{data,error}=await DB.getExam(examId);
+  if(error||!data){Toast.error('Exam not found.');window.location.href='StudentExams.html';return;}
+  exam=data;
+  questions=(data.questions||[]).sort((a,b)=>a.order_index-b.order_index);
+  if(exam.settings?.randomize)questions=questions.sort(()=>Math.random()-.5);
+  maxViolations=exam.settings?.max_violations||3;
+  document.getElementById('intro-title').textContent=exam.title;
+  document.getElementById('intro-teacher').textContent='By '+(exam.users?.name||'Unknown');
+  document.getElementById('intro-instr').textContent=exam.instructions||'Answer all questions carefully. Good luck!';
+  document.getElementById('mv').textContent=maxViolations;
+  document.getElementById('intro-meta').innerHTML=`
+    <span class="meta-chip">⏱ ${exam.duration} min</span>
+    <span class="meta-chip">❓ ${questions.length} questions</span>
+    <span class="meta-chip">🎯 Pass: ${exam.pass_score||50}%</span>
+    <span class="meta-chip">⚠️ Max violations: ${maxViolations}</span>
+    ${exam.settings?.proctoring?.enabled?'<span class="meta-chip" style="background:#fef2f2;color:#b91c1c;">🎥 Proctored</span>':''}`;
+  if(exam.settings?.proctoring?.enabled)document.getElementById('cam-consent').style.display='block';
+  const{data:existing}=await supabase.from('submissions').select('*').eq('exam_id',examId).eq('student_id',user.id).maybeSingle();
+  if(existing){if(existing.submitted_at){window.location.href='StudentResults.html';return;}submissionId=existing.id;answers=existing.answers||{};violations=existing.violation_count||0;document.getElementById('vc').textContent=violations;}
+  document.getElementById('intro-loading').style.display='none';
+  document.getElementById('intro-body').style.display='block';
+}
+
+async function startExam(){
+  const btn=document.getElementById('start-btn');btn.disabled=true;btn.textContent='Starting…';
+  if(!submissionId){
+    const{data:sub,error}=await supabase.from('submissions').insert({exam_id:examId,student_id:user.id,answers:{},status:'in_progress',violation_count:0,started_at:new Date().toISOString()}).select().single();
+    if(error){Toast.error('Could not start. Try again.');btn.disabled=false;btn.textContent='🚀 Start Exam';return;}
+    submissionId=sub.id;
+  }
+  await DB.upsertSession({submission_id:submissionId,student_id:user.id,exam_id:examId,status:'active',current_q:0,time_remaining:(exam.duration||60)*60,last_heartbeat:new Date().toISOString()});
+  if(exam.settings?.proctoring?.enabled){
+    try{
+      webcamStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+      document.getElementById('wvid').srcObject=webcamStream;
+      document.getElementById('webcam-wrap').style.display='block';
+      faceInterval=await FaceDetect.startMonitor(document.getElementById('wvid'),5000,async(type,msg)=>{
+        document.getElementById('face-st').textContent=type==='face_absent'?'👻 Missing':'👥 Multiple';
+        document.getElementById('face-st').style.color='#f87171';
+        await triggerViolation(type,msg);
+        setTimeout(()=>{document.getElementById('face-st').textContent='👤 OK';document.getElementById('face-st').style.color='#6ee7b7';},3000);
+      });
+    }catch{await triggerViolation('camera_denied','Camera access denied');}
+  }
+  try{await document.documentElement.requestFullscreen();}catch{}
+  setupSecurity();
+  document.getElementById('intro-screen').style.display='none';
+  document.getElementById('exam-screen').style.display='flex';
+  document.getElementById('etitle').textContent=exam.title;
+  timeLeft=(exam.duration||60)*60;
+  startTimer();startHeartbeat();renderQ();renderNav();
+}
+
+function setupSecurity(){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)triggerViolation('tab_switch','Tab switched');});
+  window.addEventListener('blur',()=>triggerViolation('window_blur','Window focus lost'));
+  document.addEventListener('copy',e=>{e.preventDefault();triggerViolation('copy','Copy blocked');});
+  document.addEventListener('paste',e=>{e.preventDefault();triggerViolation('paste','Paste blocked');});
+  document.addEventListener('contextmenu',e=>{e.preventDefault();triggerViolation('right_click','Right-click blocked');});
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&['c','v','a','p','s','f','u','x'].includes(e.key.toLowerCase())){e.preventDefault();triggerViolation('shortcut','Shortcut blocked');}
+    if(e.key==='Escape'){e.preventDefault();triggerViolation('escape','Escape pressed');}
+    if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&'ij'.includes(e.key.toLowerCase())))e.preventDefault();
+  });
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)triggerViolation('fullscreen_exit','Exited fullscreen');});
+}
+
+async function triggerViolation(type,msg){
+  violations++;
+  document.getElementById('vc').textContent=violations;
+  const fl=document.getElementById('vflash');fl.classList.add('show');setTimeout(()=>fl.classList.remove('show'),600);
+  const bar=document.getElementById('vbar');document.getElementById('vmsg').textContent=`${msg} (${violations}/${maxViolations})`;bar.style.display='flex';
+  if(violations<maxViolations)setTimeout(()=>bar.style.display='none',3000);
+  await supabase.from('submissions').update({violation_count:violations}).eq('id',submissionId);
+  await DB.logViolation({submission_id:submissionId,type,details:msg,created_at:new Date().toISOString()});
+  if(violations>=maxViolations&&exam.settings?.auto_submit!==false){
+    document.getElementById('vmsg').textContent='🔴 Max violations reached — auto-submitting…';bar.style.display='flex';
+    setTimeout(submitExam,2500);
+  }
+}
+
+function startTimer(){
+  timerInterval=setInterval(async()=>{
+    timeLeft--;
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    const el=document.getElementById('timer');
+    el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    el.className='timer-display'+(timeLeft<300?' warn':'')+(timeLeft<60?' danger':'');
+    if(timeLeft%30===0)await supabase.from('submissions').update({answers}).eq('id',submissionId);
+    if(timeLeft<=0){clearInterval(timerInterval);submitExam();}
+  },1000);
+}
+
+function startHeartbeat(){
+  heartbeatInterval=setInterval(async()=>{
+    await DB.updateSession(submissionId,{last_heartbeat:new Date().toISOString(),current_q:currentQ,time_remaining:timeLeft,status:'active'});
+  },15000);
+}
+
+function renderQ(){
+  const q=questions[currentQ];if(!q)return;
+  document.getElementById('cqn').textContent=currentQ+1;
+  document.getElementById('tqn').textContent=questions.length;
+  const tc=q.type==='mcq'?'mcq':q.type==='short_answer'?'short':'essay';
+  const tl=q.type==='mcq'?'MCQ':q.type==='short_answer'?'Short Answer':'Essay';
+  let ahtml='';
+  if(q.type==='mcq'){
+    ahtml=(q.options||[]).map((opt,i)=>`<button class="opt-btn ${answers[q.id]===opt?'sel':''}" onclick="selMCQ('${q.id}',${JSON.stringify(opt)},this)"><div class="opt-letter">${String.fromCharCode(65+i)}</div><span>${opt}</span></button>`).join('');
+  }else{
+    const ise=q.type==='essay';
+    ahtml=`<textarea class="ans-input" rows="${ise?10:4}" placeholder="${ise?'Write your essay answer here…':'Type your answer here…'}" oninput="saveTxt('${q.id}',this.value)">${answers[q.id]||''}</textarea>`;
+  }
+  document.getElementById('qarea').innerHTML=`
+    <div class="q-hdr">
+      <div class="q-num">${currentQ+1}</div>
+      <div class="q-pill ${tc}">${tl}</div>
+      <div style="margin-left:auto;font-size:0.75rem;color:rgba(255,255,255,0.3);">${q.points} ${q.points===1?'pt':'pts'}</div>
+    </div>
+    ${q.diagram_url?`<img src="${q.diagram_url}" style="border-radius:10px;max-width:100%;margin-bottom:14px;border:2px solid rgba(255,255,255,0.08);"/>`:''}
+    <div class="q-text">${q.text}</div>
+    ${ahtml}
+    <div class="q-btns">
+      <button class="btn btn-ghost" onclick="goTo(${currentQ-1})" ${currentQ===0?'disabled':''} style="border:2px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);">← Prev</button>
+      <button onclick="toggleFlag(${currentQ})" style="background:rgba(245,158,11,.08);border:2px solid rgba(245,158,11,.25);color:#fcd34d;padding:8px 16px;border-radius:10px;cursor:pointer;font-size:0.83rem;">${flagged.has(currentQ)?'🚩 Flagged':'🏳 Flag'}</button>
+      ${currentQ<questions.length-1?`<button class="btn btn-primary" onclick="goTo(${currentQ+1})">Next →</button>`:`<button class="btn btn-primary" onclick="confirmSubmit()">✅ Submit</button>`}
+    </div>`;
+  renderNav();
+}
+
+function selMCQ(qId,val,btn){answers[qId]=val;document.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');renderNav();}
+function saveTxt(qId,val){answers[qId]=val;renderNav();}
+function goTo(idx){if(idx<0||idx>=questions.length)return;currentQ=idx;renderQ();}
+function toggleFlag(idx){flagged.has(idx)?flagged.delete(idx):flagged.add(idx);renderQ();}
+function renderNav(){
+  document.getElementById('qgrid').innerHTML=questions.map((q,i)=>{
+    const c=i===currentQ?'current':flagged.has(i)?'flagged':answers[q.id]?'answered':'';
+    return `<button class="qbtn ${c}" onclick="goTo(${i})">${i+1}</button>`;
+  }).join('');
+}
+
+async function confirmSubmit(){
+  const ua=questions.filter(q=>!answers[q.id]).length;
+  if(!Utils.confirm(ua>0?`${ua} unanswered question(s). Submit anyway?`:'Submit exam? Cannot be undone.'))return;
+  await submitExam();
+}
+
+async function submitExam(){
+  clearInterval(timerInterval);clearInterval(heartbeatInterval);
+  if(faceInterval)clearInterval(faceInterval);
+  if(webcamStream)webcamStream.getTracks().forEach(t=>t.stop());
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  await DB.updateSession(submissionId,{status:'submitted',time_remaining:timeLeft});
+  let score=0,totalPoints=0;
+  const hasEssay=questions.some(q=>q.type==='essay');
+  questions.forEach(q=>{
+    totalPoints+=q.points;
+    if(q.type==='mcq'){
+      const opts=q.options||[];
+      const cv=Array.isArray(opts)?(opts[parseInt(q.correct_answer)]??q.correct_answer):q.correct_answer;
+      if(answers[q.id]===cv||answers[q.id]===q.correct_answer)score+=q.points;
+    }else if(q.type==='short_answer'){
+      const sa=(answers[q.id]||'').toLowerCase().trim(),ca=(q.correct_answer||'').toLowerCase().trim();
+      if(sa&&ca&&(sa===ca||sa.includes(ca.slice(0,Math.min(ca.length,20)))))score+=q.points;
+    }
+  });
+  const pct=totalPoints>0?Math.round(score/totalPoints*100):0;
+  const{data:updatedSub}=await supabase.from('submissions').update({answers,status:hasEssay?'submitted':'graded',score:hasEssay?null:score,score_percentage:hasEssay?null:pct,submitted_at:new Date().toISOString(),violation_count:violations}).eq('id',submissionId).select('*, users(name,class), exams(title,subject,pass_score)').single();
+  finalSub=updatedSub;
+  await DB.sendNotification({user_id:user.id,type:'system',message:`You submitted "${exam.title}". ${hasEssay?'Awaiting grading.':'Score: '+pct+'%'}`,read:false,created_at:new Date().toISOString()});
+  document.getElementById('exam-screen').style.display='none';
+  document.getElementById('submit-screen').style.display='flex';
+  if(!hasEssay){
+    const passed=pct>=(exam.pass_score||50);
+    document.getElementById('sscore').style.display='block';
+    const sc=document.getElementById('fscore');sc.textContent=pct+'%';sc.style.color=passed?'var(--green-600)':'var(--red)';
+    document.getElementById('flabel').textContent=passed?'🎉 Passed!':'Keep practising';
+    document.getElementById('stitle').textContent=passed?'Congratulations! 🎉':'Exam Submitted';
+    document.getElementById('sdesc').textContent=passed?`You scored ${pct}% — well done!`:`You scored ${pct}%. You can do better!`;
+    document.getElementById('sicon').textContent=passed?'🏆':'📝';
+    document.getElementById('cert-btn').style.display='flex';
+  }else{
+    document.getElementById('stitle').textContent='📝 Submitted for Grading';
+    document.getElementById('sdesc').textContent='Your teacher will review your essay answers soon.';
+  }
+}
+
+async function downloadCert(){
+  if(!finalSub)return;
+  await PDF.generateResult(finalSub,finalSub.exams,questions,answers);
+}
+
+loadExam();
+</script>
+</body>
+</html>

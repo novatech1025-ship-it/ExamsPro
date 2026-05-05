@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Teacher Dashboard — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item active"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <div>
+          <div class="page-title" id="greeting">Good morning 👋</div>
+          <div class="breadcrumb" id="today-date"></div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div style="position:relative;">
+          <button class="notif-btn" id="notif-btn">🔔<div class="notif-dot" id="notif-dot" style="display:none"></div></button>
+          <div class="notif-dropdown" id="notif-dropdown">
+            <div class="notif-dropdown-header"><strong style="font-size:0.9rem;">Notifications</strong><button class="btn btn-sm btn-ghost" onclick="markAllRead()">Mark all read</button></div>
+            <div id="notif-list"></div>
+          </div>
+        </div>
+        <a href="CreateExam.html" class="btn btn-primary">+ Create Exam</a>
+      </div>
+    </header>
+    <main class="page-content">
+      <!-- STATS -->
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">📝</div><div><div class="stat-value" id="s-exams">—</div><div class="stat-label">Total Exams</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">🟢</div><div><div class="stat-value" id="s-active">—</div><div class="stat-label">Active Exams</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">📬</div><div><div class="stat-value" id="s-submissions">—</div><div class="stat-label">Submissions</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">✅</div><div><div class="stat-value" id="s-graded">—</div><div class="stat-label">Graded</div></div></div>
+      </div>
+
+      <div class="grid grid-2 gap-4">
+        <!-- RECENT EXAMS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📝 Recent Exams</div>
+            <a href="TeacherExams.html" class="btn btn-sm btn-outline">View All</a>
+          </div>
+          <div id="recent-exams"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+
+        <!-- NEEDS REVIEW -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🚨 Needs Review</div>
+            <span class="badge badge-red" id="review-count">0</span>
+          </div>
+          <div id="needs-review"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+
+        <!-- LIVE STUDENTS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🟢 Students Live Now</div>
+            <button class="btn btn-sm btn-ghost" onclick="loadLive()">🔄 Refresh</button>
+          </div>
+          <div id="live-students"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+
+        <!-- RECENT SUBMISSIONS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📬 Recent Submissions</div>
+            <a href="TeacherResults.html" class="btn btn-sm btn-outline">View All</a>
+          </div>
+          <div id="recent-submissions"><div class="page-loader"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+
+      <!-- QUICK ACTIONS -->
+      <div class="card mt-4">
+        <div class="card-title mb-4">⚡ Quick Actions</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="CreateExam.html" class="btn btn-primary">➕ Create Exam</a>
+          <a href="AIExamGenerator.html" class="btn btn-secondary">🤖 AI Generator</a>
+          <a href="TeacherExams.html" class="btn btn-outline">📝 Manage Exams</a>
+          <a href="TeacherResults.html" class="btn btn-outline-blue">📊 View Results</a>
+          <a href="ExamRoster.html" class="btn btn-ghost" style="border:2px solid var(--gray-200);">👁 Live Roster</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+
+  // Setup header
+  const hour = new Date().getHours();
+  document.getElementById('greeting').textContent = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + `, ${user.name} 👋`;
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  NotifBell.init(user.id);
+
+  async function loadDashboard() {
+    const [exams, subs] = await Promise.all([
+      supabase.from('exams').select('*, questions(id)').eq('teacher_id', user.id).order('created_at',{ascending:false}),
+      supabase.from('submissions').select('*, users(name,class), exams(title)').in('exam_id',
+        (await supabase.from('exams').select('id').eq('teacher_id', user.id)).data?.map(e=>e.id) || []
+      ).order('submitted_at',{ascending:false})
+    ]);
+
+    const examData = exams.data || [];
+    const subData = subs.data || [];
+    const active = examData.filter(e => e.status === 'active');
+    const graded = subData.filter(s => s.status === 'graded');
+    const needsReview = subData.filter(s => s.status === 'submitted' || s.violation_count > 0);
+
+    document.getElementById('s-exams').textContent = examData.length;
+    document.getElementById('s-active').textContent = active.length;
+    document.getElementById('s-submissions').textContent = subData.length;
+    document.getElementById('s-graded').textContent = graded.length;
+    document.getElementById('review-count').textContent = needsReview.length;
+
+    // Recent exams
+    const re = document.getElementById('recent-exams');
+    if (!examData.length) { re.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>No exams yet. <a href="CreateExam.html" class="text-green">Create one!</a></p></div>'; }
+    else { re.innerHTML = examData.slice(0,5).map(e => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--gray-100);">
+        <div><div style="font-weight:600;font-size:0.88rem;">${e.title}</div><div style="font-size:0.75rem;color:var(--gray-500);">${e.questions?.length||0} questions</div></div>
+        <div style="display:flex;align-items:center;gap:8px;">${Utils.statusBadge(e.status)}<a href="TeacherExams.html" class="btn btn-sm btn-ghost">→</a></div>
+      </div>`).join(''); }
+
+    // Needs review
+    const nr = document.getElementById('needs-review');
+    if (!needsReview.length) { nr.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>Nothing needs review</p></div>'; }
+    else { nr.innerHTML = needsReview.slice(0,5).map(s => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--gray-100);">
+        <div><div style="font-weight:600;font-size:0.88rem;">${s.users?.name||'—'}</div><div style="font-size:0.75rem;color:var(--gray-500);">${s.exams?.title||'—'} ${s.violation_count>0?'· ⚠️ '+s.violation_count+' violations':''}</div></div>
+        <a href="GradeSubmission.html?id=${s.id}" class="btn btn-sm btn-primary">Grade</a>
+      </div>`).join(''); }
+
+    // Recent submissions
+    const rs = document.getElementById('recent-submissions');
+    if (!subData.length) { rs.innerHTML = '<div class="empty-state"><div class="empty-icon">📬</div><p>No submissions yet</p></div>'; }
+    else { rs.innerHTML = subData.slice(0,5).map(s => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--gray-100);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar avatar-sm">${Utils.initials(s.users?.name)}</div>
+          <div><div style="font-weight:600;font-size:0.85rem;">${s.users?.name||'—'}</div><div style="font-size:0.72rem;color:var(--gray-500);">${s.exams?.title||'—'} · ${Utils.timeAgo(s.submitted_at)}</div></div>
+        </div>
+        <span class="badge badge-${s.score_percentage>=50?'green':'red'}">${s.score_percentage!=null?s.score_percentage+'%':'—'}</span>
+      </div>`).join(''); }
+  }
+
+  async function loadLive() {
+    // Students currently in progress (submitted_at is null, created recently)
+    const { data } = await supabase.from('submissions').select('*, users(name,class), exams(title)')
+      .is('submitted_at', null).not('started_at', 'is', null)
+      .in('exam_id', (await supabase.from('exams').select('id').eq('teacher_id', user.id)).data?.map(e=>e.id) || []);
+    const live = data || [];
+    const el = document.getElementById('live-students');
+    if (!live.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">🔕</div><p>No students active right now</p></div>'; return; }
+    el.innerHTML = live.map(s => `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray-100);">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--green-500);animation:pulse 2s infinite;flex-shrink:0;"></div>
+        <div class="avatar avatar-sm">${Utils.initials(s.users?.name)}</div>
+        <div style="flex:1;"><div style="font-weight:600;font-size:0.85rem;">${s.users?.name||'—'}</div><div style="font-size:0.72rem;color:var(--gray-500);">${s.exams?.title||'—'}</div></div>
+        ${s.violation_count>0?`<span class="badge badge-red">⚠️ ${s.violation_count}</span>`:'<span class="badge badge-green">Clean</span>'}
+      </div>`).join('');
+  }
+
+  async function markAllRead() {
+    await DB.markAllNotifsRead(user.id);
+    NotifBell.load(user.id);
+  }
+
+  loadDashboard();
+  loadLive();
+  setInterval(loadLive, 30000);
+</script>
+</body>
+</html>

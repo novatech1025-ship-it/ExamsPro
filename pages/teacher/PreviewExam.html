@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Preview Exam — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <style>
+    .preview-banner { background:linear-gradient(135deg,var(--gold),#d97706); color:white; padding:10px 24px; text-align:center; font-weight:700; font-size:0.88rem; letter-spacing:0.03em; }
+    .preview-q { background:var(--gray-50); border-radius:var(--radius); padding:20px; margin-bottom:16px; border:2px solid var(--gray-200); }
+    .preview-option { padding:10px 14px; border-radius:8px; border:2px solid var(--gray-200); font-size:0.87rem; margin-bottom:6px; display:flex; align-items:center; gap:10px; }
+    .preview-option.correct { border-color:var(--green-400); background:var(--green-50); color:var(--green-700); font-weight:600; }
+    .essay-box { background:white; border:2px solid var(--gray-200); border-radius:var(--radius); padding:16px; color:var(--gray-400); font-size:0.88rem; font-style:italic; min-height:80px; }
+  </style>
+</head>
+<body>
+<div class="preview-banner">👁 PREVIEW MODE — This is how students will see this exam</div>
+<div style="max-width:800px;margin:0 auto;padding:32px 24px;">
+  <div style="display:flex;gap:10px;margin-bottom:24px;">
+    <button onclick="history.back()" class="btn btn-ghost">← Back</button>
+    <a id="edit-link" href="#" class="btn btn-outline">✏️ Edit Exam</a>
+  </div>
+
+  <div id="loading-state" class="page-loader" style="min-height:200px;"><div class="spinner"></div></div>
+  <div id="preview-content" style="display:none;">
+    <!-- HEADER -->
+    <div class="card mb-4" style="border-top:5px solid var(--green-500);">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div>
+          <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;margin-bottom:6px;" id="p-title">—</div>
+          <div style="color:var(--gray-500);font-size:0.88rem;margin-bottom:12px;" id="p-teacher">—</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;" id="p-meta"></div>
+        </div>
+        <div style="text-align:right;">
+          <div id="p-status-badge"></div>
+        </div>
+      </div>
+      <div style="background:var(--blue-50);border-radius:var(--radius);padding:14px;margin-top:16px;font-size:0.85rem;color:var(--blue-800);line-height:1.6;" id="p-instructions"></div>
+    </div>
+
+    <!-- QUESTIONS -->
+    <div id="questions-preview"></div>
+
+    <div style="text-align:center;padding:20px;color:var(--gray-400);font-size:0.85rem;border-top:2px solid var(--gray-100);margin-top:8px;">
+      📋 End of Exam — <span id="p-q-total">0</span> questions · Total: <span id="p-pts-total">0</span> points
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const examId = new URLSearchParams(window.location.search).get('id');
+  if (!examId) window.location.href='TeacherExams.html';
+  document.getElementById('edit-link').href = 'EditExam.html?id='+examId;
+
+  async function loadPreview() {
+    const { data } = await DB.getExam(examId);
+    if (!data) { Toast.error('Exam not found.'); return; }
+    const questions = data.questions || [];
+    document.getElementById('p-title').textContent = data.title;
+    document.getElementById('p-teacher').textContent = 'By ' + (data.users?.name||'Unknown') + ' · ' + (data.subject||'');
+    document.getElementById('p-status-badge').innerHTML = Utils.statusBadge(data.status);
+    document.getElementById('p-instructions').textContent = data.instructions || 'No instructions provided.';
+    document.getElementById('p-q-total').textContent = questions.length;
+    document.getElementById('p-pts-total').textContent = questions.reduce((a,q)=>a+q.points,0);
+    document.getElementById('p-meta').innerHTML = `
+      <span style="display:flex;align-items:center;gap:5px;font-size:0.8rem;color:var(--gray-500);background:var(--gray-100);padding:5px 10px;border-radius:6px;">⏱ ${data.duration} min</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:0.8rem;color:var(--gray-500);background:var(--gray-100);padding:5px 10px;border-radius:6px;">❓ ${questions.length} questions</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:0.8rem;color:var(--gray-500);background:var(--gray-100);padding:5px 10px;border-radius:6px;">🎯 Pass: ${data.pass_score||50}%</span>
+      ${data.settings?.proctoring?.enabled?'<span style="display:flex;align-items:center;gap:5px;font-size:0.8rem;color:var(--red);background:var(--red-light);padding:5px 10px;border-radius:6px;">🎥 Proctored</span>':''}
+    `;
+
+    const qEl = document.getElementById('questions-preview');
+    qEl.innerHTML = questions.map((q, i) => {
+      let answerHTML = '';
+      if (q.type === 'mcq') {
+        answerHTML = (q.options||[]).map((opt, oi) => `<div class="preview-option ${oi==q.correct_answer||opt===q.correct_answer?'correct':''}"><div style="width:26px;height:26px;border-radius:50%;background:${oi==q.correct_answer||opt===q.correct_answer?'var(--green-500)':'var(--gray-200)'};display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:${oi==q.correct_answer||opt===q.correct_answer?'white':'var(--gray-600)'};">${String.fromCharCode(65+oi)}</div>${opt}</div>`).join('');
+      } else {
+        answerHTML = `<div class="essay-box">${q.type==='essay'?'Students write their essay answer here…':'Students type their short answer here…'}</div>`;
+      }
+      return `<div class="preview-q">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <span style="font-weight:800;color:var(--gray-400);font-size:1.1rem;">${i+1}</span>
+          <span class="badge ${q.type==='mcq'?'badge-green':q.type==='short_answer'?'badge-blue':'badge-gold'}">${q.type==='mcq'?'MCQ':q.type==='short_answer'?'Short Answer':'Essay'}</span>
+          <span class="badge badge-gray" style="margin-left:auto;">${q.points} pts</span>
+        </div>
+        <div style="font-size:0.95rem;font-weight:600;margin-bottom:14px;color:var(--gray-900);line-height:1.5;">${q.text}</div>
+        ${answerHTML}
+        ${q.sample_answer?`<div style="margin-top:10px;background:var(--green-50);padding:8px 12px;border-radius:6px;font-size:0.78rem;color:var(--green-700);"><strong>✓ Sample Answer (teacher view):</strong> ${q.sample_answer}</div>`:''}
+      </div>`;
+    }).join('');
+
+    document.getElementById('loading-state').style.display='none';
+    document.getElementById('preview-content').style.display='block';
+  }
+
+  loadPreview();
+</script>
+</body>
+</html>

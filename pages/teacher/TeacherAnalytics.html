@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item active"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">Analytics</span>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">📊</div><div><div class="stat-value" id="a-avg">—</div><div class="stat-label">Avg Score</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">✅</div><div><div class="stat-value" id="a-pass">—</div><div class="stat-label">Pass Rate</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">🏆</div><div><div class="stat-value" id="a-top">—</div><div class="stat-label">Top Score</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">📉</div><div><div class="stat-value" id="a-low">—</div><div class="stat-label">Lowest Score</div></div></div>
+      </div>
+
+      <div class="grid grid-2 gap-4">
+        <div class="card">
+          <div class="card-title mb-4">📊 Score Distribution</div>
+          <canvas id="chart-dist" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title mb-4">📈 Scores Over Time</div>
+          <canvas id="chart-time" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title mb-4">✅ Pass / Fail Rate</div>
+          <canvas id="chart-passfail" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title mb-4">📝 Submissions per Exam</div>
+          <canvas id="chart-exams" height="200"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  const GREEN = '#10b981', BLUE = '#3b82f6', GOLD = '#f59e0b', RED = '#ef4444';
+
+  async function loadAnalytics() {
+    const { data: exams } = await supabase.from('exams').select('id,title,pass_score').eq('teacher_id', user.id);
+    const examIds = (exams||[]).map(e => e.id);
+    if (!examIds.length) return;
+
+    const { data: subs } = await supabase.from('submissions').select('score_percentage, submitted_at, exam_id, status').in('exam_id', examIds);
+    const scores = (subs||[]).filter(s => s.score_percentage != null).map(s => s.score_percentage);
+
+    if (!scores.length) return;
+    const avg = Math.round(scores.reduce((a,v)=>a+v,0)/scores.length);
+    const passCount = scores.filter(s=>s>=50).length;
+    document.getElementById('a-avg').textContent = avg + '%';
+    document.getElementById('a-pass').textContent = Math.round(passCount/scores.length*100) + '%';
+    document.getElementById('a-top').textContent = Math.max(...scores) + '%';
+    document.getElementById('a-low').textContent = Math.min(...scores) + '%';
+
+    // Distribution
+    const bands = [0,10,20,30,40,50,60,70,80,90,100];
+    const dist = bands.slice(0,-1).map((b,i) => scores.filter(s=>s>=b&&s<bands[i+1]).length);
+    new Chart(document.getElementById('chart-dist'), { type:'bar', data:{ labels:bands.slice(0,-1).map(b=>b+'-'+(b+9)+'%'), datasets:[{ data:dist, backgroundColor:bands.slice(0,-1).map(b=>b>=50?GREEN:RED), borderRadius:6 }] }, options:{ plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,ticks:{stepSize:1}}, x:{grid:{display:false}} } }});
+
+    // Over time
+    const sorted = [...(subs||[])].filter(s=>s.score_percentage!=null&&s.submitted_at).sort((a,b)=>new Date(a.submitted_at)-new Date(b.submitted_at));
+    new Chart(document.getElementById('chart-time'), { type:'line', data:{ labels: sorted.map(s=>Utils.formatDate(s.submitted_at)), datasets:[{ data:sorted.map(s=>s.score_percentage), borderColor:BLUE, backgroundColor:'rgba(59,130,246,0.1)', fill:true, tension:0.4, pointRadius:4 }] }, options:{ plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,max:100}, x:{ticks:{maxTicksLimit:8}} } }});
+
+    // Pass/fail donut
+    new Chart(document.getElementById('chart-passfail'), { type:'doughnut', data:{ labels:['Pass','Fail'], datasets:[{ data:[passCount, scores.length-passCount], backgroundColor:[GREEN,RED], borderWidth:0 }] }, options:{ plugins:{ legend:{ position:'bottom' } }, cutout:'65%' }});
+
+    // Per exam
+    const examLabels = (exams||[]).slice(0,8).map(e=>e.title.length>20?e.title.slice(0,20)+'…':e.title);
+    const examCounts = (exams||[]).slice(0,8).map(e=>(subs||[]).filter(s=>s.exam_id===e.id).length);
+    new Chart(document.getElementById('chart-exams'), { type:'bar', data:{ labels:examLabels, datasets:[{ data:examCounts, backgroundColor:BLUE, borderRadius:6 }] }, options:{ indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{beginAtZero:true,ticks:{stepSize:1}}, y:{grid:{display:false}} } }});
+  }
+
+  loadAnalytics();
+</script>
+</body>
+</html>

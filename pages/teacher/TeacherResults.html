@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Results — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item active"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">Exam Results</span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-outline" onclick="exportPDF()">⬇ Export PDF</button>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">📬</div><div><div class="stat-value" id="s-total">—</div><div class="stat-label">Total Submissions</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">📊</div><div><div class="stat-value" id="s-avg">—</div><div class="stat-label">Average Score</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">✅</div><div><div class="stat-value" id="s-pass">—</div><div class="stat-label">Pass Rate</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">⚠️</div><div><div class="stat-value" id="s-violations">—</div><div class="stat-label">Violations Flagged</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar" style="margin-bottom:16px;">
+          <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search students…" oninput="filterSearch(this.value)"/></div>
+          <select class="form-select" style="width:auto;" onchange="filterExam(this.value)" id="exam-filter">
+            <option value="">All Exams</option>
+          </select>
+          <select class="form-select" style="width:auto;" onchange="filterStatus(this.value)">
+            <option value="">All Status</option>
+            <option value="submitted">Pending Grade</option>
+            <option value="graded">Graded</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Class</th><th>Exam</th><th>Score</th><th>Status</th><th>Violations</th><th>Submitted</th><th>Actions</th></tr></thead>
+            <tbody id="results-tbody"><tr><td colspan="8"><div class="page-loader"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  let allSubs = [], myExamIds = [];
+
+  async function loadResults() {
+    const { data: exams } = await supabase.from('exams').select('id,title').eq('teacher_id', user.id);
+    myExamIds = (exams||[]).map(e => e.id);
+    const ef = document.getElementById('exam-filter');
+    (exams||[]).forEach(e => { const o=document.createElement('option'); o.value=e.id; o.textContent=e.title; ef.appendChild(o); });
+
+    if (!myExamIds.length) { document.getElementById('results-tbody').innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📬</div><p>No submissions yet</p></div></td></tr>'; return; }
+
+    const { data: subs } = await supabase.from('submissions').select('*, users(name,class), exams(title,pass_score)').in('exam_id', myExamIds).order('submitted_at',{ascending:false});
+    allSubs = subs || [];
+
+    // Stats
+    const scored = allSubs.filter(s => s.score_percentage != null);
+    const avg = scored.length ? Math.round(scored.reduce((a,s)=>a+s.score_percentage,0)/scored.length) : 0;
+    const passRate = scored.length ? Math.round(scored.filter(s=>s.score_percentage>=(s.exams?.pass_score||50)).length/scored.length*100) : 0;
+    const violations = allSubs.reduce((a,s)=>a+(s.violation_count||0),0);
+    document.getElementById('s-total').textContent = allSubs.length;
+    document.getElementById('s-avg').textContent = avg + '%';
+    document.getElementById('s-pass').textContent = passRate + '%';
+    document.getElementById('s-violations').textContent = violations;
+
+    renderResults(allSubs);
+  }
+
+  function renderResults(data) {
+    const tbody = document.getElementById('results-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📬</div><p>No results found</p></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(s => {
+      const pct = s.score_percentage;
+      const col = pct == null ? 'gray' : pct >= 50 ? 'green' : 'red';
+      return `<tr>
+        <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar avatar-sm">${Utils.initials(s.users?.name)}</div><span style="font-weight:600;">${s.users?.name||'—'}</span></div></td>
+        <td>${s.users?.class||'—'}</td>
+        <td style="max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.exams?.title||'—'}</td>
+        <td>${pct!=null?`<span class="badge badge-${col}">${pct}%</span>`:'<span class="badge badge-gray">—</span>'}</td>
+        <td>${Utils.statusBadge(s.status)}</td>
+        <td>${s.violation_count>0?`<span class="badge badge-red">⚠️ ${s.violation_count}</span>`:'<span class="badge badge-green">0</span>'}</td>
+        <td>${Utils.formatDateTime(s.submitted_at)}</td>
+        <td class="actions">
+          ${s.status==='submitted'?`<a href="GradeSubmission.html?id=${s.id}" class="btn btn-sm btn-primary">✏️ Grade</a>`:''}
+          <a href="ExamReview.html?id=${s.id}" class="btn btn-sm btn-outline">👁 Review</a>
+          <button class="btn btn-sm btn-danger" onclick="deleteSubmission('${s.id}')">🗑</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterSearch(q) { renderResults(allSubs.filter(s => (s.users?.name||'').toLowerCase().includes(q.toLowerCase()))); }
+  function filterExam(id) { renderResults(id ? allSubs.filter(s => s.exam_id === id) : allSubs); }
+  function filterStatus(st) { renderResults(st ? allSubs.filter(s => s.status === st) : allSubs); }
+
+  async function deleteSubmission(id) {
+    if (!Utils.confirm('Delete this submission?')) return;
+    await DB.deleteSubmission(id);
+    Toast.success('Submission deleted.');
+    loadResults();
+  }
+
+  function exportPDF() { Toast.info('PDF export — use browser print (Ctrl+P) for now.'); window.print(); }
+
+  loadResults();
+</script>
+</body>
+</html>

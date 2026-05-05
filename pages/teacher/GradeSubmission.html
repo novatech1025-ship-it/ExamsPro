@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Grade Submission — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <style>
+    .answer-card { border-radius:var(--radius); padding:20px; margin-bottom:16px; border:2px solid var(--gray-200); }
+    .answer-card.correct { border-color:var(--green-300); background:var(--green-50); }
+    .answer-card.incorrect { border-color:var(--red); background:var(--red-light); }
+    .answer-card.essay { border-color:var(--blue-300); background:var(--blue-50); }
+    .violation-item { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--gray-100); font-size:0.83rem; }
+    .violation-icon { font-size:1.1rem; flex-shrink:0; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">Grade Submission</span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-secondary" onclick="autoMarkAll()">🤖 Auto-Mark All</button>
+        <button class="btn btn-primary" onclick="submitGrades()">✅ Submit Grades</button>
+      </div>
+    </header>
+    <main class="page-content">
+      <div id="loading-state" class="page-loader" style="min-height:300px;"><div class="spinner"></div></div>
+      <div id="grade-content" style="display:none;">
+        <!-- Student Info -->
+        <div class="card mb-4">
+          <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+            <div class="avatar avatar-lg" id="student-avatar">?</div>
+            <div style="flex:1;">
+              <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;" id="student-name">—</div>
+              <div style="color:var(--gray-500);font-size:0.88rem;" id="exam-title-lbl">—</div>
+              <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;">
+                <span class="badge badge-blue" id="sub-time">—</span>
+                <span class="badge badge-red" id="violation-count">0 violations</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-family:var(--font-display);font-size:2.5rem;font-weight:800;" id="current-score">—</div>
+              <div style="font-size:0.8rem;color:var(--gray-500);">/ <span id="total-points">—</span> points</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2 gap-4">
+          <!-- ANSWERS PANEL -->
+          <div style="grid-column:1/-1;">
+            <div class="card mb-4">
+              <div class="card-title mb-4">📋 Auto-Graded Questions</div>
+              <div id="auto-graded-list"></div>
+            </div>
+            <div class="card mb-4">
+              <div class="card-header">
+                <div class="card-title">✏️ Manual Grading Required</div>
+                <button class="btn btn-sm btn-secondary" onclick="autoMarkAll()">🤖 AI Grade All</button>
+              </div>
+              <div id="manual-grade-list"></div>
+            </div>
+          </div>
+
+          <!-- VIOLATIONS & ACTIONS -->
+          <div class="card">
+            <div class="card-title mb-3">⚠️ Security Violations</div>
+            <div id="violations-list"><div class="page-loader"><div class="spinner"></div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-title mb-3">⚡ Actions</div>
+            <div style="display:grid;gap:10px;">
+              <button class="btn btn-outline w-full" onclick="allowRetake()" style="justify-content:center;">🔄 Allow Retake</button>
+              <button class="btn btn-danger w-full" onclick="deleteAndRetake()" style="justify-content:center;">🗑 Delete & Allow Retake</button>
+              <div style="border-top:1px solid var(--gray-100);padding-top:10px;">
+                <div style="font-size:0.83rem;font-weight:600;margin-bottom:8px;">Teacher Feedback</div>
+                <textarea class="form-textarea" id="teacher-feedback" rows="4" placeholder="Overall feedback for this student…"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+
+  const subId = new URLSearchParams(window.location.search).get('id');
+  if (!subId) window.location.href = 'TeacherResults.html';
+
+  let submission, questions, answers, manualScores = {};
+
+  async function loadSubmission() {
+    const { data } = await DB.getSubmission(subId);
+    if (!data) { Toast.error('Submission not found.'); window.location.href = 'TeacherResults.html'; return; }
+    submission = data;
+    questions = data.exams?.questions || [];
+    answers = data.answers || {};
+
+    // Header
+    const sa = document.getElementById('student-avatar');
+    if (data.users?.profile_pic) sa.innerHTML = `<img src="${data.users.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+    else sa.textContent = Utils.initials(data.users?.name);
+    document.getElementById('student-name').textContent = data.users?.name || '—';
+    document.getElementById('exam-title-lbl').textContent = data.exams?.title || '—';
+    document.getElementById('sub-time').textContent = 'Submitted ' + Utils.formatDateTime(data.submitted_at);
+    document.getElementById('violation-count').textContent = (data.violation_count||0) + ' violations';
+
+    const totalPts = questions.reduce((a,q)=>a+q.points,0);
+    document.getElementById('total-points').textContent = totalPts;
+    updateScore();
+
+    // Auto-graded
+    const autoQ = questions.filter(q => q.type !== 'essay');
+    const manualQ = questions.filter(q => q.type === 'essay');
+
+    const autoEl = document.getElementById('auto-graded-list');
+    if (!autoQ.length) { autoEl.innerHTML = '<p style="color:var(--gray-400);font-size:0.85rem;">No auto-graded questions.</p>'; }
+    else { autoEl.innerHTML = autoQ.map((q, i) => {
+      const ans = answers[q.id] || '';
+      const correct = q.type === 'mcq'
+        ? (Array.isArray(q.options) ? q.options[parseInt(q.correct_answer)] === ans || q.correct_answer === ans : q.correct_answer === ans)
+        : ans.toLowerCase().trim().includes((q.correct_answer||'').toLowerCase().trim().slice(0,10));
+      const cardClass = correct ? 'correct' : 'incorrect';
+      return `<div class="answer-card ${cardClass}">
+        <div style="font-weight:600;font-size:0.88rem;margin-bottom:8px;">Q${i+1}: ${q.text}</div>
+        <div style="font-size:0.83rem;"><strong>Student:</strong> ${ans||'<em>No answer</em>'}</div>
+        <div style="font-size:0.83rem;color:var(--green-700);"><strong>Correct:</strong> ${Array.isArray(q.options)?q.options[parseInt(q.correct_answer)]||q.correct_answer:q.correct_answer}</div>
+        <div style="margin-top:6px;"><span class="badge ${correct?'badge-green':'badge-red'}">${correct?'✓ Correct · +'+q.points+' pts':'✗ Incorrect · 0 pts'}</span></div>
+      </div>`;
+    }).join(''); }
+
+    // Manual/Essay
+    const manualEl = document.getElementById('manual-grade-list');
+    if (!manualQ.length) { manualEl.innerHTML = '<p style="color:var(--gray-400);font-size:0.85rem;">No essay questions.</p>'; }
+    else { manualEl.innerHTML = manualQ.map((q, i) => {
+      const ans = answers[q.id] || '';
+      const existingScore = (data.manual_scores||{})[q.id] || 0;
+      manualScores[q.id] = existingScore;
+      return `<div class="answer-card essay" id="essay-${q.id}">
+        <div style="font-weight:600;font-size:0.88rem;margin-bottom:8px;">Essay Q${i+1}: ${q.text}</div>
+        <div style="font-size:0.85rem;color:var(--gray-700);background:white;padding:12px;border-radius:8px;margin-bottom:12px;line-height:1.6;">${ans||'<em style="color:var(--gray-400)">No answer provided</em>'}</div>
+        ${q.sample_answer?`<div style="font-size:0.8rem;background:var(--green-50);padding:8px 12px;border-radius:6px;margin-bottom:10px;color:var(--green-700);"><strong>Expected:</strong> ${q.sample_answer}</div>`:''}
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:0.83rem;font-weight:600;">Score:</label>
+            <input type="number" style="width:70px;" class="form-input" min="0" max="${q.points}" value="${existingScore}" onchange="setManualScore('${q.id}',+this.value,${q.points})" id="score-input-${q.id}"/>
+            <span style="font-size:0.83rem;color:var(--gray-500);">/ ${q.points}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:0.83rem;font-weight:600;">Feedback:</label>
+            <input type="text" class="form-input" style="width:200px;" placeholder="Brief feedback…" id="feedback-${q.id}" value="${(data.essay_feedback||{})[q.id]||''}"/>
+          </div>
+          <button class="btn btn-sm btn-secondary" onclick="aiGradeEssay('${q.id}','${q.text.replace(/'/g,"\\'")}','${(q.sample_answer||'').replace(/'/g,"\\'")}',${q.points})">🤖 AI Grade</button>
+        </div>
+      </div>`;
+    }).join(''); }
+
+    // Violations
+    const { data: viols } = await DB.getViolations(subId);
+    const vEl = document.getElementById('violations-list');
+    if (!viols?.length) { vEl.innerHTML = '<div class="empty-state" style="padding:20px;"><div class="empty-icon">✅</div><p>No violations logged</p></div>'; }
+    else { vEl.innerHTML = viols.map(v => `<div class="violation-item"><div class="violation-icon">⚠️</div><div><div style="font-weight:600;">${v.type||'Violation'}</div><div style="color:var(--gray-500);">${Utils.formatDateTime(v.created_at)}</div></div></div>`).join(''); }
+
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('grade-content').style.display = 'block';
+  }
+
+  function setManualScore(qId, val, max) {
+    manualScores[qId] = Math.min(Math.max(0, val), max);
+    updateScore();
+  }
+
+  function updateScore() {
+    if (!questions) return;
+    const autoTotal = questions.filter(q=>q.type!=='essay').reduce((a,q)=>{
+      const ans = answers?.[q.id]||'';
+      const correct = q.type==='mcq'?(Array.isArray(q.options)?q.options[parseInt(q.correct_answer)]===ans||q.correct_answer===ans:q.correct_answer===ans):ans.toLowerCase().includes((q.correct_answer||'').toLowerCase().slice(0,10));
+      return a+(correct?q.points:0);
+    },0);
+    const manualTotal = Object.values(manualScores).reduce((a,v)=>a+v,0);
+    const total = autoTotal + manualTotal;
+    document.getElementById('current-score').textContent = total;
+  }
+
+  async function aiGradeEssay(qId, questionText, sampleAnswer, maxPoints) {
+    const ans = answers[qId]||'';
+    if (!ans) { Toast.info('No answer to grade.'); return; }
+    Toast.info('AI grading…');
+    const result = await EdgeFn.gradeEssay(questionText, sampleAnswer, ans, maxPoints);
+    manualScores[qId] = result.score;
+    document.getElementById('score-input-'+qId).value = result.score;
+    document.getElementById('feedback-'+qId).value = result.feedback;
+    updateScore();
+    Toast.success(`AI graded: ${result.score}/${maxPoints}`);
+  }
+
+  async function autoMarkAll() {
+    Toast.info('AI grading all essays…');
+    const essayQ = questions.filter(q => q.type==='essay');
+    for (const q of essayQ) {
+      const ans = answers[q.id]||'';
+      if (!ans) continue;
+      const result = await EdgeFn.gradeEssay(q.text, q.sample_answer||'', ans, q.points);
+      manualScores[q.id] = result.score;
+      const inp = document.getElementById('score-input-'+q.id);
+      const fb = document.getElementById('feedback-'+q.id);
+      if(inp) inp.value = result.score;
+      if(fb) fb.value = result.feedback;
+    }
+    updateScore();
+    Toast.success('All essays graded by AI!');
+  }
+
+  async function submitGrades() {
+    const totalPts = questions.reduce((a,q)=>a+q.points,0);
+    const autoTotal = questions.filter(q=>q.type!=='essay').reduce((a,q)=>{
+      const ans = answers?.[q.id]||'';
+      const correct = q.type==='mcq'?(Array.isArray(q.options)?q.options[parseInt(q.correct_answer)]===ans||q.correct_answer===ans:q.correct_answer===ans):ans.toLowerCase().includes((q.correct_answer||'').toLowerCase().slice(0,10));
+      return a+(correct?q.points:0);
+    },0);
+    const manualTotal = Object.values(manualScores).reduce((a,v)=>a+v,0);
+    const score = autoTotal + manualTotal;
+    const pct = Math.round((score/totalPts)*100);
+
+    const essayFeedback = {};
+    questions.filter(q=>q.type==='essay').forEach(q => { essayFeedback[q.id] = document.getElementById('feedback-'+q.id)?.value||''; });
+
+    await DB.updateSubmission(subId, {
+      score, score_percentage: pct, status:'graded',
+      manual_scores: manualScores, essay_feedback: essayFeedback,
+      teacher_feedback: document.getElementById('teacher-feedback').value,
+      graded_at: new Date().toISOString()
+    });
+
+    await DB.sendNotification({ user_id: submission.student_id, type:'graded', message:`Your exam "${submission.exams?.title}" has been graded. Score: ${pct}%`, read:false, created_at:new Date().toISOString() });
+
+    Toast.success('Grades submitted! Student notified.');
+    setTimeout(() => window.location.href='TeacherResults.html', 1400);
+  }
+
+  async function allowRetake() {
+    if (!Utils.confirm('Allow this student to retake the exam? Their submission will be deleted.')) return;
+    await DB.deleteSubmission(subId);
+    await DB.sendNotification({ user_id: submission.student_id, type:'retake', message:`You've been allowed to retake "${submission.exams?.title}". Good luck!`, read:false, created_at:new Date().toISOString() });
+    Toast.success('Retake allowed! Student notified.');
+    setTimeout(() => window.location.href='TeacherResults.html', 1200);
+  }
+
+  async function deleteAndRetake() { await allowRetake(); }
+
+  loadSubmission();
+</script>
+</body>
+</html>

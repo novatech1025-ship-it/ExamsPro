@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Students — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Teacher</div>
+      <a href="TeacherDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="TeacherExams.html" class="nav-item"><span class="nav-icon">📝</span> My Exams</a>
+      <a href="CreateExam.html" class="nav-item"><span class="nav-icon">➕</span> Create Exam</a>
+      <a href="AIExamGenerator.html" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+      <a href="ExamRoster.html" class="nav-item"><span class="nav-icon">👁</span> Live Roster</a>
+      <a href="TeacherResults.html" class="nav-item"><span class="nav-icon">📊</span> Results</a>
+      <a href="TeacherAnalytics.html" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="TeacherStudents.html" class="nav-item active"><span class="nav-icon">🎓</span> Students</a>
+      <a href="../ProfileSettings.html" class="nav-item"><span class="nav-icon">👤</span> Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.logout()">
+        <div class="sidebar-avatar" id="user-avatar">T</div>
+        <div class="sidebar-user-info"><div class="user-name" id="user-name">Teacher</div><div class="user-role" id="user-subject">—</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">My Students</span>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="filter-bar mb-4">
+        <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search students…" oninput="filterSearch(this.value)"/></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Class</th><th>Exams Taken</th><th>Avg Score</th><th>Best Score</th><th>Last Activity</th></tr></thead>
+            <tbody id="students-tbody"><tr><td colspan="6"><div class="page-loader"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  if (!requireRole('teacher')) {}
+  initSupabase();
+  const user = Session.getUser();
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-subject').textContent = user.subject || 'Teacher';
+  const avEl = document.getElementById('user-avatar');
+  if (user.profile_pic) avEl.innerHTML = `<img src="${user.profile_pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+  else avEl.textContent = Utils.initials(user.name);
+  let studentData = [];
+
+  async function loadStudents() {
+    const { data: exams } = await supabase.from('exams').select('id').eq('teacher_id', user.id);
+    const examIds = (exams||[]).map(e=>e.id);
+    if (!examIds.length) { document.getElementById('students-tbody').innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🎓</div><p>No students yet</p></div></td></tr>'; return; }
+    const { data: subs } = await supabase.from('submissions').select('*, users(id,name,class,profile_pic)').in('exam_id', examIds).order('submitted_at',{ascending:false});
+    const subData = subs || [];
+    // Group by student
+    const studentMap = {};
+    subData.forEach(s => {
+      const uid = s.student_id;
+      if (!studentMap[uid]) studentMap[uid] = { user: s.users, subs: [] };
+      studentMap[uid].subs.push(s);
+    });
+    studentData = Object.values(studentMap);
+    renderStudents(studentData);
+  }
+
+  function renderStudents(data) {
+    const tbody = document.getElementById('students-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🎓</div><p>No students found</p></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(({ user: u, subs }) => {
+      const scored = subs.filter(s=>s.score_percentage!=null);
+      const avg = scored.length ? Math.round(scored.reduce((a,s)=>a+s.score_percentage,0)/scored.length) : null;
+      const best = scored.length ? Math.max(...scored.map(s=>s.score_percentage)) : null;
+      const last = subs[0]?.submitted_at;
+      return `<tr>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar avatar-sm">${u?.profile_pic?`<img src="${u.profile_pic}"/>`:Utils.initials(u?.name)}</div><span style="font-weight:600;">${u?.name||'—'}</span></div></td>
+        <td>${u?.class||'—'}</td>
+        <td><span class="badge badge-blue">${subs.length}</span></td>
+        <td>${avg!=null?`<span class="badge badge-${avg>=50?'green':'red'}">${avg}%</span>`:'—'}</td>
+        <td>${best!=null?`<span class="badge badge-green">${best}%</span>`:'—'}</td>
+        <td>${last?Utils.timeAgo(last):'—'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterSearch(q) { renderStudents(studentData.filter(({user:u})=>(u?.name||'').toLowerCase().includes(q.toLowerCase()))); }
+  loadStudents();
+</script>
+</body>
+</html>

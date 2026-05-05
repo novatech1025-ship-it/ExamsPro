@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Exams — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin</div>
+      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">👥</span> Users</a>
+      <a href="AdminCodes.html" class="nav-item"><span class="nav-icon">🔑</span> Access Codes</a>
+      <a href="AdminExams.html" class="nav-item active"><span class="nav-icon">📝</span> Exams</a>
+      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">📢</span> Notifications</a>
+      <a href="AdminSettings.html" class="nav-item"><span class="nav-icon">⚙️</span> Site Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.setAdminAuth(false);window.location.href='../../index.html'">
+        <div class="sidebar-avatar">⚙️</div>
+        <div class="sidebar-user-info"><div class="user-name">Administrator</div><div class="user-role">Full Access</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">All Exams</span>
+      </div>
+      <div class="top-bar-right">
+        <select class="form-select" style="width:auto;" onchange="filterStatus(this.value)">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="ended">Ended</option>
+        </select>
+      </div>
+    </header>
+    <main class="page-content">
+      <div class="stat-cards-grid mb-6">
+        <div class="stat-card green"><div class="stat-icon green">📝</div><div><div class="stat-value" id="s-total">—</div><div class="stat-label">Total Exams</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">🟢</div><div><div class="stat-value" id="s-active">—</div><div class="stat-label">Active</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">⚪</div><div><div class="stat-value" id="s-draft">—</div><div class="stat-label">Draft</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">🔴</div><div><div class="stat-value" id="s-ended">—</div><div class="stat-label">Ended</div></div></div>
+      </div>
+      <div class="card">
+        <div class="filter-bar" style="margin-bottom:16px;">
+          <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search exams…" oninput="filterSearch(this.value)"/></div>
+          <select class="form-select" style="width:auto;" onchange="filterTeacher(this.value)" id="teacher-filter">
+            <option value="">All Teachers</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Exam</th><th>Subject</th><th>Teacher</th><th>Questions</th><th>Submissions</th><th>Duration</th><th>Status</th><th>Created</th></tr></thead>
+            <tbody id="exams-tbody"><tr><td colspan="8"><div class="page-loader"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  requireAdmin(); initSupabase();
+  let allExams = [], allSubs = [];
+
+  async function loadExams() {
+    const [exams, subs] = await Promise.all([
+      supabase.from('exams').select('*, users(name), questions(id)').order('created_at',{ascending:false}),
+      supabase.from('submissions').select('exam_id')
+    ]);
+    allExams = exams.data || [];
+    allSubs = subs.data || [];
+
+    document.getElementById('s-total').textContent = allExams.length;
+    document.getElementById('s-active').textContent = allExams.filter(e=>e.status==='active').length;
+    document.getElementById('s-draft').textContent = allExams.filter(e=>e.status==='draft').length;
+    document.getElementById('s-ended').textContent = allExams.filter(e=>e.status==='ended').length;
+
+    const teachers = [...new Set(allExams.map(e => e.users?.name).filter(Boolean))];
+    const tf = document.getElementById('teacher-filter');
+    teachers.forEach(t => { const o=document.createElement('option'); o.value=t; o.textContent=t; tf.appendChild(o); });
+
+    renderExams(allExams);
+  }
+
+  function renderExams(data) {
+    const tbody = document.getElementById('exams-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📝</div><p>No exams found</p></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(e => {
+      const subCount = allSubs.filter(s => s.exam_id === e.id).length;
+      return `<tr>
+        <td><span style="font-weight:600;">${e.title}</span></td>
+        <td>${e.subject||'—'}</td>
+        <td>${e.users?.name||'—'}</td>
+        <td><span class="badge badge-blue">${e.questions?.length||0}</span></td>
+        <td><span class="badge badge-gray">${subCount}</span></td>
+        <td>${e.duration||'—'} min</td>
+        <td>${Utils.statusBadge(e.status)}</td>
+        <td>${Utils.formatDate(e.created_at)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterSearch(q) { renderExams(allExams.filter(e => e.title.toLowerCase().includes(q.toLowerCase()) || (e.subject||'').toLowerCase().includes(q.toLowerCase()))); }
+  function filterStatus(s) { renderExams(s?allExams.filter(e=>e.status===s):allExams); }
+  function filterTeacher(t) { renderExams(t?allExams.filter(e=>e.users?.name===t):allExams); }
+
+  loadExams();
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Users — ExamsPro</title>
+  <link rel="stylesheet" href="../../css/main.css"/>
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin</div>
+      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="AdminUsers.html" class="nav-item active"><span class="nav-icon">👥</span> Users</a>
+      <a href="AdminCodes.html" class="nav-item"><span class="nav-icon">🔑</span> Access Codes</a>
+      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">📝</span> Exams</a>
+      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">📢</span> Notifications</a>
+      <a href="AdminSettings.html" class="nav-item"><span class="nav-icon">⚙️</span> Site Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="Session.setAdminAuth(false);window.location.href='../../index.html'">
+        <div class="sidebar-avatar">⚙️</div>
+        <div class="sidebar-user-info"><div class="user-name">Administrator</div><div class="user-role">Full Access</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <span class="page-title">User Management</span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-primary btn-sm" onclick="exportUsers()">⬇ Export</button>
+      </div>
+    </header>
+    <main class="page-content">
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('teachers',this)">👨‍🏫 Teachers (<span id="tc">0</span>)</button>
+        <button class="tab-btn" onclick="switchTab('students',this)">🎓 Students (<span id="sc">0</span>)</button>
+      </div>
+
+      <!-- TEACHERS TAB -->
+      <div class="tab-panel active" id="tab-teachers">
+        <div class="filter-bar">
+          <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search teachers…" oninput="filterTeachers(this.value)"/></div>
+          <select class="form-select" style="width:auto;" onchange="filterTeacherStatus(this.value)">
+            <option value="">All Status</option>
+            <option value="approved">Approved</option>
+            <option value="pending">Pending</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Access Code</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody id="teacher-tbody"><tr><td colspan="6"><div class="page-loader"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STUDENTS TAB -->
+      <div class="tab-panel" id="tab-students">
+        <div class="filter-bar">
+          <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search students…" oninput="filterStudents(this.value)"/></div>
+          <select class="form-select" style="width:auto;" onchange="filterStudentClass(this.value)" id="class-filter">
+            <option value="">All Classes</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Class</th><th>Access Code</th><th>Exams Taken</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody id="student-tbody"><tr><td colspan="6"><div class="page-loader"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- VIEW USER MODAL -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-user-title">User Details</div><button class="modal-close" onclick="closeModal('user-modal')">✕</button></div>
+    <div class="modal-body" id="modal-user-body"></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('user-modal')">Close</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/app.js"></script>
+<script>
+  requireAdmin(); initSupabase();
+  let allTeachers = [], allStudents = [], submissions = [];
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+
+  async function loadUsers() {
+    const [t, s, sub] = await Promise.all([
+      supabase.from('users').select('*').eq('role','teacher').order('created_at',{ascending:false}),
+      supabase.from('users').select('*').eq('role','student').order('created_at',{ascending:false}),
+      supabase.from('submissions').select('student_id')
+    ]);
+    allTeachers = t.data || [];
+    allStudents = s.data || [];
+    submissions = sub.data || [];
+
+    document.getElementById('tc').textContent = allTeachers.length;
+    document.getElementById('sc').textContent = allStudents.length;
+
+    // Populate class filter
+    const classes = [...new Set(allStudents.map(s => s.class).filter(Boolean))];
+    const cf = document.getElementById('class-filter');
+    classes.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cf.appendChild(o); });
+
+    renderTeachers(allTeachers);
+    renderStudents(allStudents);
+  }
+
+  function renderTeachers(data) {
+    const tbody = document.getElementById('teacher-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👨‍🏫</div><p>No teachers found</p></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(t => `
+      <tr>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar avatar-sm">${t.profile_pic?`<img src="${t.profile_pic}"/>`:Utils.initials(t.name)}</div><span style="font-weight:600;">${t.name}</span></div></td>
+        <td>${t.subject||'—'}</td>
+        <td><code style="font-size:0.8rem;background:var(--gray-100);padding:2px 8px;border-radius:4px;">${t.access_code||'—'}</code></td>
+        <td>${Utils.statusBadge(t.approved?'approved':'pending')}</td>
+        <td>${Utils.formatDate(t.created_at)}</td>
+        <td class="actions">
+          <button class="btn btn-sm btn-ghost" onclick="viewUser('${t.id}','teacher')">👁 View</button>
+          ${!t.approved?`<button class="btn btn-sm btn-primary" onclick="approveTeacher('${t.id}')">✓ Approve</button>`:''}
+          <button class="btn btn-sm btn-danger" onclick="deleteUser('${t.id}')">🗑</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function renderStudents(data) {
+    const tbody = document.getElementById('student-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🎓</div><p>No students found</p></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(s => {
+      const examsTaken = submissions.filter(sub => sub.student_id === s.id).length;
+      return `
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar avatar-sm">${s.profile_pic?`<img src="${s.profile_pic}"/>`:Utils.initials(s.name)}</div><span style="font-weight:600;">${s.name}</span></div></td>
+          <td>${s.class||'—'}</td>
+          <td><code style="font-size:0.8rem;background:var(--gray-100);padding:2px 8px;border-radius:4px;">${s.access_code||'—'}</code></td>
+          <td><span class="badge badge-blue">${examsTaken}</span></td>
+          <td>${Utils.formatDate(s.created_at)}</td>
+          <td class="actions">
+            <button class="btn btn-sm btn-ghost" onclick="viewUser('${s.id}','student')">👁 View</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteUser('${s.id}')">🗑</button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function filterTeachers(q) { renderTeachers(allTeachers.filter(t => t.name.toLowerCase().includes(q.toLowerCase()) || (t.subject||'').toLowerCase().includes(q.toLowerCase()))); }
+  function filterStudents(q) { renderStudents(allStudents.filter(s => s.name.toLowerCase().includes(q.toLowerCase()) || (s.class||'').toLowerCase().includes(q.toLowerCase()))); }
+  function filterTeacherStatus(v) { renderTeachers(v ? allTeachers.filter(t => (v==='approved'?t.approved:!t.approved)) : allTeachers); }
+  function filterStudentClass(v) { renderStudents(v ? allStudents.filter(s => s.class === v) : allStudents); }
+
+  async function viewUser(id, role) {
+    const list = role === 'teacher' ? allTeachers : allStudents;
+    const user = list.find(u => u.id === id);
+    if (!user) return;
+    const examsTaken = submissions.filter(s => s.student_id === id).length;
+    document.getElementById('modal-user-title').textContent = user.name;
+    document.getElementById('modal-user-body').innerHTML = `
+      <div style="text-align:center;margin-bottom:24px;">
+        <div class="avatar avatar-xl" style="margin:0 auto 12px;">${user.profile_pic?`<img src="${user.profile_pic}"/>`:Utils.initials(user.name)}</div>
+        <div style="font-size:1.1rem;font-weight:700;">${user.name}</div>
+        <div style="color:var(--gray-500);font-size:0.85rem;">${role === 'teacher' ? user.subject : user.class}</div>
+      </div>
+      <div style="display:grid;gap:12px;">
+        ${[['Role',role.charAt(0).toUpperCase()+role.slice(1)],['Status',user.approved?'Approved':'Pending'],['Access Code',user.access_code||'—'],['Joined',Utils.formatDate(user.created_at)],role==='student'?['Exams Taken',examsTaken]:null].filter(Boolean).map(([k,v])=>`
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--gray-100);">
+          <span style="color:var(--gray-500);font-size:0.85rem;">${k}</span>
+          <span style="font-weight:600;font-size:0.88rem;">${v}</span>
+        </div>`).join('')}
+      </div>`;
+    openModal('user-modal');
+  }
+
+  async function approveTeacher(id) {
+    await DB.approveTeacher(id);
+    await DB.sendNotification({ user_id: id, type: 'system', message: 'Your teacher account has been approved! You can now log in.', read: false, created_at: new Date().toISOString() });
+    Toast.success('Teacher approved!'); loadUsers();
+  }
+
+  async function deleteUser(id) {
+    if (!Utils.confirm('Delete this user permanently?')) return;
+    await DB.deleteUser(id);
+    Toast.success('User deleted.'); loadUsers();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function exportUsers() { Toast.info('Export feature coming soon.'); }
+
+  loadUsers();
+</script>
+</body>
+</html>
