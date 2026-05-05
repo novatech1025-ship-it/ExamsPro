@@ -6,7 +6,11 @@
   <title>ExamsPro - Secure AI-Powered Examination Platform</title>
   <link rel="stylesheet" href="css/main.css"/>
   <style>
-    body { background: var(--white); overflow-x: hidden; }
+    body {
+      background:
+        linear-gradient(180deg, #f8fbfd 0%, #eff7f3 32%, #ffffff 68%, #f8fafc 100%);
+      overflow-x: hidden;
+    }
 
     /* NAV */
     .public-nav {
@@ -42,6 +46,9 @@
         radial-gradient(circle at bottom left, rgba(59,130,246,0.14), transparent 28%),
         linear-gradient(135deg, #f7fdfb 0%, #eef6ff 55%, #f1fbf6 100%);
       padding-top: 80px;
+      width: 100%;
+      max-width: none;
+      margin: 0;
     }
     .hero-bg {
       position: absolute; inset: 0; pointer-events: none;
@@ -168,7 +175,19 @@
     .fc-sub { color: var(--gray-500); font-size: 0.72rem; }
 
     /* SECTIONS */
-    section { padding: 100px 60px; max-width: 1200px; margin: 0 auto; }
+    section { width: 100%; max-width: none; margin: 0; }
+    .section-shell { padding: 100px 0; position: relative; }
+    .section-inner { max-width: 1200px; margin: 0 auto; padding: 0 60px; }
+    .about-shell {
+      background:
+        radial-gradient(circle at top left, rgba(16,185,129,0.08), transparent 24%),
+        linear-gradient(180deg, rgba(255,255,255,0.25), rgba(255,255,255,0.75));
+    }
+    .portals-shell {
+      background:
+        radial-gradient(circle at top center, rgba(59,130,246,0.08), transparent 22%),
+        linear-gradient(180deg, rgba(239,246,255,0.4), rgba(255,255,255,0.92));
+    }
 
     .section-tag {
       display: inline-flex; align-items: center; gap: 6px;
@@ -228,7 +247,13 @@
     .feature-desc { font-size: 0.9rem; color: var(--gray-500); line-height: 1.7; }
 
     /* ACADEMICS */
-    .academics-section { background: linear-gradient(135deg, var(--green-900), var(--blue-900)); border-radius: 32px; padding: 80px; color: white; margin: 0 auto 100px; max-width: 1200px; }
+    .academics-shell {
+      padding: 0 0 100px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(16,185,129,0.08), transparent 20%),
+        linear-gradient(180deg, rgba(240,253,244,0.75), rgba(239,246,255,0.7));
+    }
+    .academics-section { background: linear-gradient(135deg, var(--green-900), var(--blue-900)); border-radius: 32px; padding: 80px; color: white; }
     .academics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
     .academics-features { display: grid; gap: 20px; }
     .acad-item { display: flex; gap: 14px; align-items: flex-start; }
@@ -308,9 +333,11 @@
       .hero-title { max-width: none; }
       .hero-actions .btn { min-width: 0; width: 100%; }
       .hero-stats { gap: 20px; flex-wrap: wrap; }
-      section { padding: 60px 24px; }
+      .section-shell { padding: 60px 0; }
+      .section-inner { padding: 0 24px; }
       .features-grid, .roles-grid { grid-template-columns: 1fr; }
-      .academics-section { padding: 40px 24px; margin: 0 16px 60px; }
+      .academics-shell { padding-bottom: 60px; }
+      .academics-section { padding: 40px 24px; }
       .academics-grid { grid-template-columns: 1fr; }
       .footer { padding: 40px 24px; }
       .footer-top { grid-template-columns: 1fr 1fr; }
@@ -411,13 +438,14 @@
 </section>
 
 <!-- ABOUT -->
-<section id="about" style="max-width:1200px;margin:0 auto;padding:100px 60px;">
-  <div style="text-align:center;margin-bottom:60px;">
-    <div class="section-tag green">About ExamsPro</div>
-    <h2 class="section-title" style="margin:0 auto;max-width:600px;">The Digital Exam Platform Built for Real Schools</h2>
-    <p class="section-desc" style="margin:16px auto 0;">ExamsPro replaces paper-based testing with a fully digital, AI-assisted platform - giving every institution the tools previously only available to elite institutions.</p>
-  </div>
-  <div class="features-grid" id="features">
+<section id="about" class="section-shell about-shell">
+  <div class="section-inner">
+    <div style="text-align:center;margin-bottom:60px;">
+      <div class="section-tag green">About ExamsPro</div>
+      <h2 class="section-title" style="margin:0 auto;max-width:600px;">The Digital Exam Platform Built for Real Schools</h2>
+      <p class="section-desc" style="margin:16px auto 0;">ExamsPro replaces paper-based testing with a fully digital, AI-assisted platform - giving every institution the tools previously only available to elite institutions.</p>
+    </div>
+    <div class="features-grid" id="features">
     <div class="feature-card">
       <div class="feature-icon green">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v10l-7 4-7-4V7z"></path><path d="M9 12h6"></path><path d="M12 9v6"></path></svg>
@@ -460,19 +488,22 @@
       <div class="feature-title">Role-Based Access</div>
       <div class="feature-desc">Admin controls everything. Teachers manage their exams. Students access only what they're allowed. Clean, secure access code system.</div>
     </div>
+    </div>
   </div>
 </section>
 
 <!-- ACADEMICS -->
-<div class="academics-section">
-  <div class="academics-grid">
-    <div>
-      <div class="section-tag" style="background:rgba(255,255,255,0.15);color:white;">Academic Excellence</div>
-      <h2 style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;color:white;margin:12px 0 16px;line-height:1.2;">Built to Raise Academic Standards</h2>
-      <p style="font-size:0.95rem;opacity:0.75;line-height:1.7;margin-bottom:32px;">ExamsPro is purpose-built for the modern classroom - combining the rigour of traditional assessment with the efficiency and intelligence of AI.</p>
-      <a href="pages/AccessPortal.html" class="btn btn-lg" style="background:white;color:var(--green-700);border-color:white;">Get Started Now</a>
-    </div>
-    <div class="academics-features">
+<section class="academics-shell">
+  <div class="section-inner">
+    <div class="academics-section">
+      <div class="academics-grid">
+        <div>
+          <div class="section-tag" style="background:rgba(255,255,255,0.15);color:white;">Academic Excellence</div>
+          <h2 style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;color:white;margin:12px 0 16px;line-height:1.2;">Built to Raise Academic Standards</h2>
+          <p style="font-size:0.95rem;opacity:0.75;line-height:1.7;margin-bottom:32px;">ExamsPro is purpose-built for the modern classroom - combining the rigour of traditional assessment with the efficiency and intelligence of AI.</p>
+          <a href="pages/AccessPortal.html" class="btn btn-lg" style="background:white;color:var(--green-700);border-color:white;">Get Started Now</a>
+        </div>
+        <div class="academics-features">
       <div class="acad-item">
         <div class="acad-icon">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 9h8"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg>
@@ -497,16 +528,19 @@
         </div>
         <div><div class="acad-title">Retake Management</div><div class="acad-desc">Teachers can grant retakes on a per-student basis with one click and instant notification.</div></div>
       </div>
+        </div>
+      </div>
     </div>
   </div>
-</div>
+</section>
 
 <!-- PORTALS -->
-<section style="max-width:1200px;margin:0 auto;padding:80px 60px;text-align:center;">
-  <div class="section-tag blue" style="margin:0 auto 14px;">Access Portals</div>
-  <h2 class="section-title">Choose Your Role</h2>
-  <p class="section-desc" style="margin:0 auto 0;">Each role has a tailored experience, accessible with a unique code provided by your institution.</p>
-  <div class="roles-grid">
+<section class="section-shell portals-shell">
+  <div class="section-inner" style="text-align:center;">
+    <div class="section-tag blue" style="margin:0 auto 14px;">Access Portals</div>
+    <h2 class="section-title">Choose Your Role</h2>
+    <p class="section-desc" style="margin:0 auto 0;">Each role has a tailored experience, accessible with a unique code provided by your institution.</p>
+    <div class="roles-grid">
     <div class="role-card admin" onclick="document.getElementById('admin-trigger').click()">
       <div class="role-icon">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 10-4.1-1.6-7-5.5-7-10V6z"></path><path d="M12 9v6"></path><path d="M9 12h6"></path></svg>
@@ -530,6 +564,7 @@
       <div class="role-title">Student</div>
       <div class="role-desc">Access your assigned exams, review results, and track your performance.</div>
       <div class="btn" style="background:rgba(255,255,255,0.15);color:white;border:none;">Student Portal</div>
+    </div>
     </div>
   </div>
 </section>
