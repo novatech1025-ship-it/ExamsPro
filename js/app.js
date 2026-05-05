@@ -16,6 +16,17 @@ function initSupabase() {
   return supabase;
 }
 
+function getRootPath() {
+  const path = (window.location.pathname || '').replace(/\\/g, '/');
+  if (path.includes('/pages/admin/') || path.includes('/pages/teacher/') || path.includes('/pages/student/')) {
+    return '../../index.html';
+  }
+  if (path.includes('/pages/')) {
+    return '../index.html';
+  }
+  return 'index.html';
+}
+
 const Session = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
   get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
@@ -28,9 +39,7 @@ const Session = {
   isAdminAuth(){return this.get('ep_admin')===true},
   logout(){
     ['ep_user','ep_role','ep_admin','ep_pending_code'].forEach(k=>this.remove(k));
-    const p=window.location.pathname,d=p.split('/').filter(Boolean).length;
-    const root=d<=1?'index.html':d===2?'../index.html':'../../index.html';
-    window.location.href=root;
+    window.location.href=getRootPath();
   }
 };
 
@@ -39,7 +48,7 @@ function requireRole(role){
   if(!user||r!==role){Session.logout();return false}return true;
 }
 function requireAdmin(){
-  if(!Session.isAdminAuth()){const p=window.location.pathname,d=p.split('/').filter(Boolean).length;const root=d<=2?'../../index.html':'../index.html';window.location.href=root;return false}return true;
+  if(!Session.isAdminAuth()){window.location.href=getRootPath();return false}return true;
 }
 
 // Storage

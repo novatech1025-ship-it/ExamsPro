@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Site Settings — ExamsPro</title>
+  <title>Site Settings - ExamsPro</title>
   <link rel="stylesheet" href="../../css/main.css"/>
 </head>
 <body>
@@ -12,16 +12,16 @@
     <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
     <nav class="sidebar-nav">
       <div class="nav-section-label">Admin</div>
-      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
-      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">👥</span> Users</a>
-      <a href="AdminCodes.html" class="nav-item"><span class="nav-icon">🔑</span> Access Codes</a>
-      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">📝</span> Exams</a>
-      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">📢</span> Notifications</a>
-      <a href="AdminSettings.html" class="nav-item active"><span class="nav-icon">⚙️</span> Site Settings</a>
+      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">DB</span> Dashboard</a>
+      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">US</span> Users</a>
+      <a href="AdminCodes.html" class="nav-item"><span class="nav-icon">AC</span> Access Codes</a>
+      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">EX</span> Exams</a>
+      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">NT</span> Notifications</a>
+      <a href="AdminSettings.html" class="nav-item active"><span class="nav-icon">ST</span> Site Settings</a>
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user" onclick="Session.setAdminAuth(false);window.location.href='../../index.html'">
-        <div class="sidebar-avatar">⚙️</div>
+        <div class="sidebar-avatar">AD</div>
         <div class="sidebar-user-info"><div class="user-name">Administrator</div><div class="user-role">Full Access</div></div>
       </div>
     </div>
@@ -29,18 +29,18 @@
   <div class="main-content">
     <header class="top-bar">
       <div class="top-bar-left">
-        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">Menu</button>
         <span class="page-title">Site Settings</span>
       </div>
       <div class="top-bar-right">
-        <button class="btn btn-primary" onclick="saveSettings()">💾 Save All Changes</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Save All Changes</button>
       </div>
     </header>
     <main class="page-content">
       <div class="grid grid-2 gap-4">
         <!-- BRANDING -->
         <div class="card">
-          <div class="card-title mb-4">🎨 Branding</div>
+          <div class="card-title mb-4">Branding</div>
           <div class="form-group">
             <label class="form-label">Site Name</label>
             <input type="text" class="form-input" id="site-name" placeholder="ExamsPro"/>
@@ -51,17 +51,17 @@
           </div>
           <div class="form-group">
             <label class="form-label">Hero Subtitle</label>
-            <textarea class="form-textarea" id="hero-subtitle" rows="3" placeholder="Platform description shown on homepage…"></textarea>
+            <textarea class="form-textarea" id="hero-subtitle" rows="3" placeholder="Platform description shown on homepage..."></textarea>
           </div>
           <div class="form-group">
             <label class="form-label">About Section Text</label>
-            <textarea class="form-textarea" id="about-text" rows="4" placeholder="About your institution…"></textarea>
+            <textarea class="form-textarea" id="about-text" rows="4" placeholder="About your institution..."></textarea>
           </div>
         </div>
 
         <!-- CONTACT & SOCIAL -->
         <div class="card">
-          <div class="card-title mb-4">📞 Contact & Social</div>
+          <div class="card-title mb-4">Contact and Social</div>
           <div class="form-group">
             <label class="form-label">Contact Email</label>
             <input type="email" class="form-input" id="contact-email" placeholder="admin@school.edu"/>
@@ -76,37 +76,37 @@
           </div>
           <div class="form-group">
             <label class="form-label">Twitter / X URL</label>
-            <input type="url" class="form-input" id="social-twitter" placeholder="https://twitter.com/…"/>
+            <input type="url" class="form-input" id="social-twitter" placeholder="https://twitter.com/..."/>
           </div>
           <div class="form-group">
             <label class="form-label">LinkedIn URL</label>
-            <input type="url" class="form-input" id="social-linkedin" placeholder="https://linkedin.com/…"/>
+            <input type="url" class="form-input" id="social-linkedin" placeholder="https://linkedin.com/..."/>
           </div>
         </div>
 
         <!-- SECURITY -->
         <div class="card">
-          <div class="card-title mb-4">🔒 Security</div>
+          <div class="card-title mb-4">Security</div>
           <div class="form-group">
             <label class="form-label">Admin Password</label>
             <div style="position:relative;">
-              <input type="password" class="form-input" id="admin-password" placeholder="Enter new password…"/>
-              <button onclick="togglePw()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1rem;">👁</button>
+              <input type="password" class="form-input" id="admin-password" placeholder="Enter new password..."/>
+              <button onclick="togglePw()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1rem;">Show</button>
             </div>
             <div class="form-hint">Leave blank to keep current password.</div>
           </div>
           <div class="form-group">
             <label class="form-label">Confirm New Password</label>
-            <input type="password" class="form-input" id="admin-password-confirm" placeholder="Confirm password…"/>
+            <input type="password" class="form-input" id="admin-password-confirm" placeholder="Confirm password..."/>
           </div>
           <div style="background:var(--red-light);border-radius:var(--radius);padding:14px;margin-top:8px;">
-            <div style="font-size:0.83rem;color:#b91c1c;font-weight:600;">⚠️ Keep your admin password safe. There is no password recovery.</div>
+            <div style="font-size:0.83rem;color:#b91c1c;font-weight:600;">Keep your admin password safe. There is no password recovery.</div>
           </div>
         </div>
 
         <!-- PLATFORM FEATURES -->
         <div class="card">
-          <div class="card-title mb-4">⚡ Platform Features</div>
+          <div class="card-title mb-4">Platform Features</div>
           <div style="display:grid;gap:16px;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <div><div style="font-weight:600;font-size:0.9rem;">AI Proctoring</div><div style="font-size:0.78rem;color:var(--gray-500);">Enable webcam-based exam monitoring</div></div>
@@ -129,20 +129,20 @@
 
         <!-- FEATURED HIGHLIGHTS -->
         <div class="card" style="grid-column:1/-1;">
-          <div class="card-title mb-4">✨ Homepage Feature Highlights</div>
+          <div class="card-title mb-4">Homepage Feature Highlights</div>
           <div class="grid grid-3 gap-3" id="highlights-grid">
             <div class="highlight-item" style="background:var(--gray-50);border-radius:var(--radius);padding:16px;">
-              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Icon</label><input type="text" class="form-input" placeholder="🤖" value="🤖" id="h1-icon"/></div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Icon</label><input type="text" class="form-input" placeholder="AI" value="AI" id="h1-icon"/></div>
               <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Title</label><input type="text" class="form-input" value="AI-Powered" id="h1-title"/></div>
               <div class="form-group" style="margin-bottom:0;"><label class="form-label">Description</label><input type="text" class="form-input" value="Smart question generation" id="h1-desc"/></div>
             </div>
             <div class="highlight-item" style="background:var(--gray-50);border-radius:var(--radius);padding:16px;">
-              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Icon</label><input type="text" class="form-input" placeholder="🔒" value="🔒" id="h2-icon"/></div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Icon</label><input type="text" class="form-input" placeholder="Secure" value="Secure" id="h2-icon"/></div>
               <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Title</label><input type="text" class="form-input" value="Secure" id="h2-title"/></div>
               <div class="form-group" style="margin-bottom:0;"><label class="form-label">Description</label><input type="text" class="form-input" value="Cheat-resistant environment" id="h2-desc"/></div>
             </div>
             <div class="highlight-item" style="background:var(--gray-50);border-radius:var(--radius);padding:16px;">
-              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Icon</label><input type="text" class="form-input" placeholder="📊" value="📊" id="h3-icon"/></div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Icon</label><input type="text" class="form-input" placeholder="Data" value="Data" id="h3-icon"/></div>
               <div class="form-group" style="margin-bottom:10px;"><label class="form-label">Title</label><input type="text" class="form-input" value="Analytics" id="h3-title"/></div>
               <div class="form-group" style="margin-bottom:0;"><label class="form-label">Description</label><input type="text" class="form-input" value="Real-time performance data" id="h3-desc"/></div>
             </div>

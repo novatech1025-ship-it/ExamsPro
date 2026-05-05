@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Access Codes — ExamsPro</title>
+  <title>Access Codes - ExamsPro</title>
   <link rel="stylesheet" href="../../css/main.css"/>
 </head>
 <body>
@@ -12,16 +12,16 @@
     <div class="sidebar-logo"><div class="logo-mark">E</div><div class="logo-text">Exams<span>Pro</span></div></div>
     <nav class="sidebar-nav">
       <div class="nav-section-label">Admin</div>
-      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
-      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">👥</span> Users</a>
-      <a href="AdminCodes.html" class="nav-item active"><span class="nav-icon">🔑</span> Access Codes</a>
-      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">📝</span> Exams</a>
-      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">📢</span> Notifications</a>
-      <a href="AdminSettings.html" class="nav-item"><span class="nav-icon">⚙️</span> Site Settings</a>
+      <a href="AdminDashboard.html" class="nav-item"><span class="nav-icon">DB</span> Dashboard</a>
+      <a href="AdminUsers.html" class="nav-item"><span class="nav-icon">US</span> Users</a>
+      <a href="AdminCodes.html" class="nav-item active"><span class="nav-icon">AC</span> Access Codes</a>
+      <a href="AdminExams.html" class="nav-item"><span class="nav-icon">EX</span> Exams</a>
+      <a href="AdminNotifications.html" class="nav-item"><span class="nav-icon">NT</span> Notifications</a>
+      <a href="AdminSettings.html" class="nav-item"><span class="nav-icon">ST</span> Site Settings</a>
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user" onclick="Session.setAdminAuth(false);window.location.href='../../index.html'">
-        <div class="sidebar-avatar">⚙️</div>
+        <div class="sidebar-avatar">AD</div>
         <div class="sidebar-user-info"><div class="user-name">Administrator</div><div class="user-role">Full Access</div></div>
       </div>
     </div>
@@ -29,7 +29,7 @@
   <div class="main-content">
     <header class="top-bar">
       <div class="top-bar-left">
-        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">☰</button>
+        <button class="btn btn-ghost btn-icon" id="sidebar-toggle">Menu</button>
         <span class="page-title">Access Codes</span>
       </div>
       <div class="top-bar-right">
@@ -38,24 +38,24 @@
     </header>
     <main class="page-content">
       <div class="stat-cards-grid mb-6">
-        <div class="stat-card green"><div class="stat-icon green">🔑</div><div><div class="stat-value" id="s-total">—</div><div class="stat-label">Total Codes</div></div></div>
-        <div class="stat-card blue"><div class="stat-icon blue">✅</div><div><div class="stat-value" id="s-used">—</div><div class="stat-label">Used Codes</div></div></div>
-        <div class="stat-card gold"><div class="stat-icon gold">⏳</div><div><div class="stat-value" id="s-unused">—</div><div class="stat-label">Unused Codes</div></div></div>
-        <div class="stat-card red"><div class="stat-icon red">👨‍🏫</div><div><div class="stat-value" id="s-teacher-codes">—</div><div class="stat-label">Teacher Codes</div></div></div>
+        <div class="stat-card green"><div class="stat-icon green">AC</div><div><div class="stat-value" id="s-total">-</div><div class="stat-label">Total Codes</div></div></div>
+        <div class="stat-card blue"><div class="stat-icon blue">OK</div><div><div class="stat-value" id="s-used">-</div><div class="stat-label">Used Codes</div></div></div>
+        <div class="stat-card gold"><div class="stat-icon gold">UP</div><div><div class="stat-value" id="s-unused">-</div><div class="stat-label">Unused Codes</div></div></div>
+        <div class="stat-card red"><div class="stat-icon red">TC</div><div><div class="stat-value" id="s-teacher-codes">-</div><div class="stat-label">Teacher Codes</div></div></div>
       </div>
 
       <!-- Generated codes display -->
       <div id="new-codes-wrap" style="display:none;" class="card mb-6">
         <div class="card-header">
-          <div class="card-title">🎉 Newly Generated Codes</div>
-          <button class="btn btn-sm btn-outline" onclick="copyAllCodes()">📋 Copy All</button>
+          <div class="card-title">Newly Generated Codes</div>
+          <button class="btn btn-sm btn-outline" onclick="copyAllCodes()">Copy All</button>
         </div>
         <div id="new-codes-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;"></div>
       </div>
 
       <div class="card">
         <div class="filter-bar" style="margin-bottom:16px;">
-          <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search codes…" oninput="filterCodes(this.value)"/></div>
+          <div class="search-input-wrap"><span class="search-icon">S</span><input type="text" placeholder="Search codes..." oninput="filterCodes(this.value)"/></div>
           <select class="form-select" style="width:auto;" onchange="filterType(this.value)">
             <option value="">All Types</option>
             <option value="teacher">Teacher</option>
@@ -66,7 +66,7 @@
             <option value="unused">Unused</option>
             <option value="used">Used</option>
           </select>
-          <button class="btn btn-sm btn-danger" id="bulk-delete-btn" style="display:none;" onclick="bulkDelete()">🗑 Delete Selected</button>
+          <button class="btn btn-sm btn-danger" id="bulk-delete-btn" style="display:none;" onclick="bulkDelete()">Delete Selected</button>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -85,16 +85,16 @@
 <!-- GENERATE MODAL -->
 <div class="modal-overlay" id="gen-modal">
   <div class="modal">
-    <div class="modal-header"><div class="modal-title">🔑 Generate Access Codes</div><button class="modal-close" onclick="closeModal('gen-modal')">✕</button></div>
+    <div class="modal-header"><div class="modal-title">Generate Access Codes</div><button class="modal-close" onclick="closeModal('gen-modal')">X</button></div>
     <div class="modal-body">
       <div class="form-group">
         <label class="form-label">Code Type</label>
         <div style="display:flex;gap:10px;">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;padding:12px;border:2px solid var(--gray-200);border-radius:var(--radius);" id="type-student-lbl">
-            <input type="radio" name="code-type" value="student" checked onchange="setCodeType('student')"/> 🎓 Student
+            <input type="radio" name="code-type" value="student" checked onchange="setCodeType('student')"/> Student
           </label>
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;padding:12px;border:2px solid var(--gray-200);border-radius:var(--radius);" id="type-teacher-lbl">
-            <input type="radio" name="code-type" value="teacher" onchange="setCodeType('teacher')"/> 👨‍🏫 Teacher
+            <input type="radio" name="code-type" value="teacher" onchange="setCodeType('teacher')"/> Teacher
           </label>
         </div>
       </div>
@@ -106,7 +106,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('gen-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="generateCodes()">Generate →</button>
+      <button class="btn btn-primary" onclick="generateCodes()">Generate</button>
     </div>
   </div>
 </div>
@@ -139,19 +139,19 @@
 
   function renderCodes(data) {
     const tbody = document.getElementById('codes-tbody');
-    if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🔑</div><p>No codes found</p></div></td></tr>'; return; }
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">AC</div><p>No codes found</p></div></td></tr>'; return; }
     tbody.innerHTML = data.map(c => `
       <tr>
         <td><input type="checkbox" value="${c.id}" onchange="toggleSelect(this,'${c.id}')"/></td>
         <td><code style="font-family:var(--font-display);font-size:0.88rem;font-weight:700;letter-spacing:0.05em;">${c.code}</code>
-          <button onclick="copyCode('${c.code}')" style="background:none;border:none;cursor:pointer;font-size:0.9rem;margin-left:4px;">📋</button>
+          <button onclick="copyCode('${c.code}')" style="background:none;border:none;cursor:pointer;font-size:0.9rem;margin-left:4px;">Copy</button>
         </td>
-        <td><span class="badge ${c.type==='teacher'?'badge-gold':'badge-blue'}">${c.type==='teacher'?'👨‍🏫 Teacher':'🎓 Student'}</span></td>
+        <td><span class="badge ${c.type==='teacher'?'badge-gold':'badge-blue'}">${c.type==='teacher'?'Teacher':'Student'}</span></td>
         <td>${c.used?'<span class="badge badge-gray">Used</span>':'<span class="badge badge-green">Unused</span>'}</td>
-        <td>${c.users?.name||'—'}</td>
-        <td>${c.used_at?Utils.formatDate(c.used_at):'—'}</td>
+        <td>${c.users?.name||'-'}</td>
+        <td>${c.used_at?Utils.formatDate(c.used_at):'-'}</td>
         <td>${Utils.formatDate(c.created_at)}</td>
-        <td><button class="btn btn-sm btn-danger" onclick="deleteCode('${c.id}')">🗑</button></td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteCode('${c.id}')">Delete</button></td>
       </tr>`).join('');
   }
 
@@ -187,7 +187,7 @@
     document.getElementById('new-codes-grid').innerHTML = codes.map(c => `
       <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);padding:10px 14px;border-radius:var(--radius);border:1px solid var(--gray-200);">
         <code style="font-family:var(--font-display);font-weight:700;">${c}</code>
-        <button onclick="copyCode('${c}')" style="background:none;border:none;cursor:pointer;">📋</button>
+        <button onclick="copyCode('${c}')" style="background:none;border:none;cursor:pointer;">Copy</button>
       </div>`).join('');
   }
 
