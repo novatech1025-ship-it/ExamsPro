@@ -13,15 +13,19 @@
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
       padding: 16px 60px; display: flex; align-items: center; justify-content: space-between;
       transition: all 0.3s ease;
+      background: rgba(255,255,255,0.72);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(229,231,235,0.65);
     }
-    .public-nav.scrolled { background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
+    .public-nav.scrolled { background: rgba(255,255,255,0.96); backdrop-filter: blur(18px); box-shadow: 0 12px 40px rgba(17,24,39,0.08); }
     .nav-logo { display: flex; align-items: center; gap: 12px; }
     .nav-logo-mark {
       width: 44px; height: 44px; border-radius: 12px;
       background: linear-gradient(135deg, var(--green-500), var(--blue-600));
       display: flex; align-items: center; justify-content: center;
-      font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; color: white;
+      color: white;
     }
+    .nav-logo-mark svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .nav-logo-text {
       font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--gray-900);
       letter-spacing: -0.04em; text-transform: uppercase;
@@ -33,7 +37,10 @@
     .hero {
       min-height: 100vh; display: flex; align-items: center;
       position: relative; overflow: hidden;
-      background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 50%, #f0fdf4 100%);
+      background:
+        radial-gradient(circle at top right, rgba(16,185,129,0.18), transparent 30%),
+        radial-gradient(circle at bottom left, rgba(59,130,246,0.14), transparent 28%),
+        linear-gradient(135deg, #f7fdfb 0%, #eef6ff 55%, #f1fbf6 100%);
       padding-top: 80px;
     }
     .hero-bg {
@@ -111,15 +118,20 @@
     /* HERO VISUAL */
     .hero-visual { position: relative; }
     .exam-card-demo {
-      background: white; border-radius: 20px; padding: 28px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.12);
-      border: 1px solid var(--gray-200);
+      background: rgba(255,255,255,0.9); border-radius: 26px; padding: 28px;
+      box-shadow: 0 24px 70px rgba(15,23,42,0.14);
+      border: 1px solid rgba(255,255,255,0.85);
+      backdrop-filter: blur(14px);
       animation: float 4s ease-in-out infinite;
     }
     @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
     .demo-exam-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
     .demo-exam-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; }
-    .demo-timer { background: var(--red); color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 700; }
+    .demo-timer {
+      background: #fff1f2; color: #be123c; padding: 6px 10px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid #fecdd3;
+    }
     .demo-question { font-size: 0.9rem; color: var(--gray-700); margin-bottom: 14px; font-weight: 500; }
     .demo-option {
       padding: 10px 14px; border-radius: 8px; border: 2px solid var(--gray-200);
@@ -127,6 +139,11 @@
       display: flex; align-items: center; gap: 8px;
     }
     .demo-option.selected { border-color: var(--green-500); background: var(--green-50); color: var(--green-700); font-weight: 600; }
+    .demo-option-icon {
+      width: 18px; height: 18px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--green-600); color: white; flex-shrink: 0;
+    }
     .demo-option.wrong { border-color: var(--red); background: var(--red-light); }
     .demo-progress { display: flex; gap: 6px; margin-top: 16px; }
     .demo-dot { width: 28px; height: 6px; border-radius: 3px; background: var(--gray-200); }
@@ -134,13 +151,19 @@
     .demo-dot.current { background: var(--blue-400); }
 
     .floating-card {
-      position: absolute; background: white; border-radius: 14px;
-      padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-      border: 1px solid var(--gray-200); font-size: 0.8rem;
+      position: absolute; background: rgba(255,255,255,0.95); border-radius: 18px;
+      padding: 14px 16px; box-shadow: 0 14px 36px rgba(15,23,42,0.14);
+      border: 1px solid rgba(255,255,255,0.9); font-size: 0.8rem;
+      backdrop-filter: blur(12px);
     }
     .floating-card-1 { top: -20px; right: -40px; animation: float 3s ease-in-out infinite 0.5s; }
     .floating-card-2 { bottom: 20px; left: -50px; animation: float 3.5s ease-in-out infinite 1s; }
-    .fc-icon { font-size: 1.2rem; margin-bottom: 4px; }
+    .fc-icon {
+      width: 36px; height: 36px; border-radius: 12px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--green-50), var(--blue-50));
+      color: var(--green-700);
+    }
     .fc-label { font-weight: 700; color: var(--gray-900); }
     .fc-sub { color: var(--gray-500); font-size: 0.72rem; }
 
@@ -169,19 +192,35 @@
     /* FEATURES */
     .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
     .feature-card {
-      background: white; border-radius: 20px; padding: 28px;
-      border: 1px solid var(--gray-200); transition: all 0.3s;
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.95));
+      border-radius: 24px; padding: 28px;
+      border: 1px solid rgba(203,213,225,0.7); transition: all 0.3s;
       position: relative; overflow: hidden;
     }
-    .feature-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.1); border-color: var(--green-300); }
+    .feature-card::before {
+      content: ""; position: absolute; inset: 0 auto auto 0; width: 100%; height: 4px;
+      background: linear-gradient(90deg, var(--green-500), var(--blue-500));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .feature-card:hover { transform: translateY(-6px); box-shadow: 0 18px 44px rgba(15,23,42,0.1); border-color: var(--green-300); }
+    .feature-card:hover::before { opacity: 1; }
     .feature-icon {
       width: 54px; height: 54px; border-radius: 14px;
       display: flex; align-items: center; justify-content: center;
-      font-size: 1.6rem; margin-bottom: 16px;
+      margin-bottom: 16px;
     }
     .feature-icon.green { background: var(--green-50); }
     .feature-icon.blue { background: var(--blue-50); }
     .feature-icon.gold { background: #fffbeb; }
+    .feature-icon svg, .acad-icon svg, .role-icon svg, .fc-icon svg, .demo-timer svg, .demo-option-icon svg, .social-icon svg {
+      width: 22px; height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .feature-title {
       font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; color: var(--gray-900);
       letter-spacing: -0.03em;
@@ -193,21 +232,29 @@
     .academics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
     .academics-features { display: grid; gap: 20px; }
     .acad-item { display: flex; gap: 14px; align-items: flex-start; }
-    .acad-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .acad-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
     .acad-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
     .acad-desc { font-size: 0.83rem; opacity: 0.7; line-height: 1.5; }
 
     /* ROLES CTA */
     .roles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
     .role-card {
-      border-radius: 20px; padding: 36px 28px; text-align: center;
+      border-radius: 24px; padding: 36px 28px; text-align: center;
       transition: all 0.3s; cursor: pointer; border: 2px solid transparent;
     }
-    .role-card.admin { background: var(--gray-900); color: white; }
-    .role-card.teacher { background: var(--green-600); color: white; }
-    .role-card.student { background: var(--blue-600); color: white; }
+    .role-card.admin { background: linear-gradient(135deg, #111827, #1f2937); color: white; }
+    .role-card.teacher { background: linear-gradient(135deg, #047857, #10b981); color: white; }
+    .role-card.student { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: white; }
     .role-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(0,0,0,0.2); }
-    .role-icon { font-size: 3rem; margin-bottom: 16px; }
+    .role-icon {
+      width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 16px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
     .role-title {
       font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; margin-bottom: 8px;
       letter-spacing: -0.04em;
@@ -228,6 +275,12 @@
     .footer-col a:hover { opacity: 1; }
     .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 24px; display: flex; align-items: center; justify-content: space-between; }
     .footer-copy { font-size: 0.8rem; opacity: 0.4; }
+    .social-icon {
+      width:36px;height:36px;background:rgba(255,255,255,0.1);border-radius:10px;
+      display:flex;align-items:center;justify-content:center;color:white;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .social-icon:hover { background: rgba(255,255,255,0.18); transform: translateY(-2px); }
 
     /* ADMIN TRIGGER */
     .admin-modal-overlay {
@@ -269,7 +322,9 @@
 <!-- NAV -->
 <nav class="public-nav" id="main-nav">
   <div class="nav-logo">
-    <div class="nav-logo-mark">E</div>
+    <div class="nav-logo-mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h10"></path></svg>
+    </div>
     <div class="nav-logo-text">Exams<span>Pro</span></div>
   </div>
   <div class="nav-links">
@@ -316,11 +371,19 @@
             <div class="demo-exam-title">Biology Midterm</div>
             <div style="font-size:0.75rem;color:var(--gray-500)">Question 3 of 20</div>
           </div>
-          <div class="demo-timer">â± 28:14</div>
+          <div class="demo-timer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"></circle><path d="M12 13V9"></path><path d="M9 2h6"></path><path d="M10 2h4"></path></svg>
+            <span>28:14</span>
+          </div>
         </div>
         <div class="demo-question">Which organelle is primarily responsible for ATP production in eukaryotic cells?</div>
         <div class="demo-option">A. Nucleus</div>
-        <div class="demo-option selected">âœ“ B. Mitochondria</div>
+        <div class="demo-option selected">
+          <span class="demo-option-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"></path></svg>
+          </span>
+          <span>B. Mitochondria</span>
+        </div>
         <div class="demo-option">C. Ribosome</div>
         <div class="demo-option">D. Golgi Apparatus</div>
         <div class="demo-progress">
@@ -330,14 +393,18 @@
         </div>
       </div>
       <div class="floating-card floating-card-1">
-        <div class="fc-icon">ðŸ¤–</div>
+        <div class="fc-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 4v10l-4 4H9l-4-4V7z"></path><path d="M9 12h6"></path><path d="M12 9v6"></path></svg>
+        </div>
         <div class="fc-label">AI Proctoring Active</div>
-        <div class="fc-sub">Face detected Â· No violations</div>
+        <div class="fc-sub">Face detected - no violations</div>
       </div>
       <div class="floating-card floating-card-2">
-        <div class="fc-icon">âœ…</div>
+        <div class="fc-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l2.5 2.5L16 9"></path></svg>
+        </div>
         <div class="fc-label">Auto-Graded</div>
-        <div class="fc-sub">87% Â· Passed</div>
+        <div class="fc-sub">87% - passed</div>
       </div>
     </div>
   </div>
@@ -346,38 +413,50 @@
 <!-- ABOUT -->
 <section id="about" style="max-width:1200px;margin:0 auto;padding:100px 60px;">
   <div style="text-align:center;margin-bottom:60px;">
-    <div class="section-tag green">âœ¦ About ExamsPro</div>
+    <div class="section-tag green">About ExamsPro</div>
     <h2 class="section-title" style="margin:0 auto;max-width:600px;">The Digital Exam Platform Built for Real Schools</h2>
-    <p class="section-desc" style="margin:16px auto 0;">ExamsPro replaces paper-based testing with a fully digital, AI-assisted platform â€” giving every institution the tools previously only available to elite institutions.</p>
+    <p class="section-desc" style="margin:16px auto 0;">ExamsPro replaces paper-based testing with a fully digital, AI-assisted platform - giving every institution the tools previously only available to elite institutions.</p>
   </div>
   <div class="features-grid" id="features">
     <div class="feature-card">
-      <div class="feature-icon green">ðŸ¤–</div>
+      <div class="feature-icon green">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v10l-7 4-7-4V7z"></path><path d="M9 12h6"></path><path d="M12 9v6"></path></svg>
+      </div>
       <div class="feature-title">AI Question Generation</div>
       <div class="feature-desc">Upload documents or describe topics and let AI generate a complete exam with MCQs, short answers, essays, and a full marking scheme.</div>
     </div>
     <div class="feature-card">
-      <div class="feature-icon blue">ðŸ”’</div>
+      <div class="feature-icon blue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 10-4.1-1.6-7-5.5-7-10V6z"></path><path d="M9.5 12l2 2 3.5-4"></path></svg>
+      </div>
       <div class="feature-title">Cheat-Resistant Environment</div>
       <div class="feature-desc">Fullscreen lock, tab-switch detection, copy/paste blocking, and AI camera proctoring ensure exam integrity at all times.</div>
     </div>
     <div class="feature-card">
-      <div class="feature-icon gold">ðŸ“Š</div>
+      <div class="feature-icon gold">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M10 19V9"></path><path d="M16 19v-6"></path><path d="M22 19V3"></path></svg>
+      </div>
       <div class="feature-title">Instant Analytics</div>
       <div class="feature-desc">Real-time score distributions, per-question performance, class averages, and exportable PDF reports for every exam.</div>
     </div>
     <div class="feature-card">
-      <div class="feature-icon green">âš¡</div>
+      <div class="feature-icon green">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"></path></svg>
+      </div>
       <div class="feature-title">Auto-Grading</div>
-      <div class="feature-desc">MCQ and short answers are graded instantly. Essays are analyzed by AI with optional teacher review â€” saving hours of marking.</div>
+      <div class="feature-desc">MCQ and short answers are graded instantly. Essays are analyzed by AI with optional teacher review - saving hours of marking.</div>
     </div>
     <div class="feature-card">
-      <div class="feature-icon blue">ðŸ‘ï¸</div>
+      <div class="feature-icon blue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+      </div>
       <div class="feature-title">Live Proctoring</div>
-      <div class="feature-desc">Webcam-based monitoring detects face absence, multiple people in frame, and phone usage â€” all logged as violations automatically.</div>
+      <div class="feature-desc">Webcam-based monitoring detects face absence, multiple people in frame, and phone usage - all logged as violations automatically.</div>
     </div>
     <div class="feature-card">
-      <div class="feature-icon gold">ðŸ›¡ï¸</div>
+      <div class="feature-icon gold">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 100 8 4 4 0 000-8z"></path><path d="M5 21a7 7 0 0114 0"></path></svg>
+      </div>
       <div class="feature-title">Role-Based Access</div>
       <div class="feature-desc">Admin controls everything. Teachers manage their exams. Students access only what they're allowed. Clean, secure access code system.</div>
     </div>
@@ -388,26 +467,34 @@
 <div class="academics-section">
   <div class="academics-grid">
     <div>
-      <div class="section-tag" style="background:rgba(255,255,255,0.15);color:white;">ðŸ“š Academic Excellence</div>
+      <div class="section-tag" style="background:rgba(255,255,255,0.15);color:white;">Academic Excellence</div>
       <h2 style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;color:white;margin:12px 0 16px;line-height:1.2;">Built to Raise Academic Standards</h2>
-      <p style="font-size:0.95rem;opacity:0.75;line-height:1.7;margin-bottom:32px;">ExamsPro is purpose-built for the modern classroom â€” combining the rigour of traditional assessment with the efficiency and intelligence of AI.</p>
+      <p style="font-size:0.95rem;opacity:0.75;line-height:1.7;margin-bottom:32px;">ExamsPro is purpose-built for the modern classroom - combining the rigour of traditional assessment with the efficiency and intelligence of AI.</p>
       <a href="pages/AccessPortal.html" class="btn btn-lg" style="background:white;color:var(--green-700);border-color:white;">Get Started Now</a>
     </div>
     <div class="academics-features">
       <div class="acad-item">
-        <div class="acad-icon">ðŸ“</div>
-        <div><div class="acad-title">Flexible Question Types</div><div class="acad-desc">MCQ, short answer, and essay questions â€” mix and match for any subject or level.</div></div>
+        <div class="acad-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 9h8"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg>
+        </div>
+        <div><div class="acad-title">Flexible Question Types</div><div class="acad-desc">MCQ, short answer, and essay questions - mix and match for any subject or level.</div></div>
       </div>
       <div class="acad-item">
-        <div class="acad-icon">â±ï¸</div>
+        <div class="acad-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v5l3 2"></path></svg>
+        </div>
         <div><div class="acad-title">Timed &amp; Scheduled Exams</div><div class="acad-desc">Set precise start and end windows. Students auto-submit when time runs out.</div></div>
       </div>
       <div class="acad-item">
-        <div class="acad-icon">ðŸ“ˆ</div>
+        <div class="acad-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M10 19V9"></path><path d="M16 19v-4"></path><path d="M20 19V7"></path></svg>
+        </div>
         <div><div class="acad-title">Student Performance Tracking</div><div class="acad-desc">Track each student's performance over time, across subjects and exam types.</div></div>
       </div>
       <div class="acad-item">
-        <div class="acad-icon">ðŸ”„</div>
+        <div class="acad-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"></path><path d="M20 20v-6h-6"></path><path d="M20 10a8 8 0 00-13.66-3.66L4 10"></path><path d="M4 14a8 8 0 0013.66 3.66L20 14"></path></svg>
+        </div>
         <div><div class="acad-title">Retake Management</div><div class="acad-desc">Teachers can grant retakes on a per-student basis with one click and instant notification.</div></div>
       </div>
     </div>
@@ -416,24 +503,30 @@
 
 <!-- PORTALS -->
 <section style="max-width:1200px;margin:0 auto;padding:80px 60px;text-align:center;">
-  <div class="section-tag blue" style="margin:0 auto 14px;">ðŸšª Access Portals</div>
+  <div class="section-tag blue" style="margin:0 auto 14px;">Access Portals</div>
   <h2 class="section-title">Choose Your Role</h2>
   <p class="section-desc" style="margin:0 auto 0;">Each role has a tailored experience, accessible with a unique code provided by your institution.</p>
   <div class="roles-grid">
     <div class="role-card admin" onclick="document.getElementById('admin-trigger').click()">
-      <div class="role-icon">âš™ï¸</div>
+      <div class="role-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 10-4.1-1.6-7-5.5-7-10V6z"></path><path d="M12 9v6"></path><path d="M9 12h6"></path></svg>
+      </div>
       <div class="role-title">Administrator</div>
-      <div class="role-desc">Full platform control â€” manage users, codes, exams, and all site settings.</div>
+      <div class="role-desc">Full platform control - manage users, codes, exams, and all site settings.</div>
       <div class="btn" style="background:rgba(255,255,255,0.15);color:white;border:none;">Admin Access</div>
     </div>
     <div class="role-card teacher" onclick="window.location.href='pages/AccessPortal.html?type=teacher'">
-      <div class="role-icon">ðŸ‘¨â€ðŸ«</div>
+      <div class="role-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4-9-4z"></path><path d="M7 10v4c0 2.2 2.2 4 5 4s5-1.8 5-4v-4"></path></svg>
+      </div>
       <div class="role-title">Teacher</div>
       <div class="role-desc">Create AI-powered exams, monitor students live, and grade with ease.</div>
       <div class="btn" style="background:rgba(255,255,255,0.15);color:white;border:none;">Teacher Portal</div>
     </div>
     <div class="role-card student" onclick="window.location.href='pages/AccessPortal.html'">
-      <div class="role-icon">ðŸŽ“</div>
+      <div class="role-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 100 8 4 4 0 000-8z"></path><path d="M5 21a7 7 0 0114 0"></path></svg>
+      </div>
       <div class="role-title">Student</div>
       <div class="role-desc">Access your assigned exams, review results, and track your performance.</div>
       <div class="btn" style="background:rgba(255,255,255,0.15);color:white;border:none;">Student Portal</div>
@@ -449,8 +542,12 @@
         <div class="footer-logo-text">Exams<span>Pro</span></div>
         <div class="footer-desc">Secure, AI-powered digital examination platform for schools and institutions.</div>
         <div style="display:flex;gap:10px;">
-          <a href="#" style="width:36px;height:36px;background:rgba(255,255,255,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;text-decoration:none;">ð•</a>
-          <a href="#" style="width:36px;height:36px;background:rgba(255,255,255,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;text-decoration:none;">in</a>
+          <a href="#" class="social-icon" aria-label="X">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"></path><path d="M20 4L4 20"></path></svg>
+          </a>
+          <a href="#" class="social-icon" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9v8"></path><path d="M7 6.5v0"></path><path d="M12 17v-4.5a2.5 2.5 0 015 0V17"></path><path d="M12 9v8"></path></svg>
+          </a>
         </div>
       </div>
       <div class="footer-col">
@@ -472,8 +569,8 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div class="footer-copy" id="admin-trigger" onclick="adminClickCount()" style="cursor:default;">Â© 2025 ExamsPro. All rights reserved.</div>
-      <div class="footer-copy">Built with ðŸ›¡ï¸ for secure education</div>
+      <div class="footer-copy" id="admin-trigger" onclick="adminClickCount()" style="cursor:default;">Copyright 2025 ExamsPro. All rights reserved.</div>
+      <div class="footer-copy">Built for secure education</div>
     </div>
   </div>
 </footer>
@@ -481,11 +578,11 @@
 <!-- ADMIN LOGIN MODAL -->
 <div class="admin-modal-overlay" id="admin-modal">
   <div class="admin-login-box">
-    <h2>âš™ï¸ Admin Access</h2>
+    <h2>Admin Access</h2>
     <p>Enter your administrator password to continue</p>
     <div class="form-group">
       <label class="form-label">Admin Password</label>
-      <input type="password" class="form-input" id="admin-password" placeholder="Enter passwordâ€¦" />
+      <input type="password" class="form-input" id="admin-password" placeholder="Enter password..." />
     </div>
     <div style="display:flex;gap:10px;margin-top:8px;">
       <button class="btn btn-primary w-full" onclick="loginAdmin()">Access Dashboard</button>
